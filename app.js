@@ -1033,32 +1033,85 @@ PAGES.saas = () => {
 };
 
 /* ============================================================
-   LOGIN / LOGOUT
+   SESSÃO REAL / CARREGAMENTO SUPABASE
    ============================================================ */
-$('#login-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  DB.user = {
-    role: $('#login-role').value,
-    name: $('#login-user').value.split('@')[0] || 'Utilizador'
-  };
+function roleForUI(role) {
+  const map = { owner:'admin', institution_admin:'admin', director:'admin', support:'admin', secretary:'secretaria', finance:'tesouraria', teacher:'professor', guardian:'encarregado', student:'encarregado', librarian:'professor', hr:'secretaria' };
+  return map[role] || '';
+}
+
+async function loadSchoolData(authUser) {
+  const memberships = await KanawaAPI.list('tenant_members', { select:'id,tenant_id,role,status', user_id:'eq.' + authUser.id, status:'eq.active', limit:'10' });
+  if (!memberships.length) throw new Error('A conta foi autenticada, mas ainda não tem vínculo activo com uma escola. Peça ao administrador para concluir o registo.');
+  const membership = memberships[0];
+  const tenantId = membership.tenant_id;
+  const tables = ['tenants','academic_years','students','classes','staff','subjects','assessments','grades','fee_accounts','school_financial_documents','lesson_summaries','attendance','student_incidents','audit_logs','school_stock_products','school_transport_routes'];
+  const results = await Promise.all(tables.map(table => KanawaAPI.list(table, Object.assign({select:'*'}, table === 'tenants' ? {id:'eq.' + tenantId} : {tenant_id:'eq.' + tenantId}))));
+  const data = Object.fromEntries(tables.map((name, i) => [name, results[i]]));
+  const tenant = data.tenants[0] || {};
+  const activeYear = data.academic_years.find(x => x.status === 'active') || data.academic_years[0] || null;
+  DB.tenantId = tenantId;
+  DB.academicYearId = activeYear ? activeYear.id : null;
+  DB.anoLectivo = activeYear ? activeYear.name : '—';
+  DB.escola = { nome:tenant.trade_name || tenant.legal_name || 'Instituição', nif:tenant.tax_number || '', endereco:tenant.country_code || '' };
+  DB.user = { id:authUser.id, email:authUser.email, name:(authUser.email || 'utilizador').split('@')[0], role:roleForUI(membership.role), roleSource:membership.role, tenant_id:tenantId };
+  if (!DB.user.role) throw new Error('O perfil desta conta ainda não está associado a um módulo de acesso.');
+  DB.alunos = data.students.map(x => Object.assign({}, x, {nome:x.full_name, nif:x.tax_number || '', classe:'', turma:'', turno:'', encarregado:'', estado:x.status, propinasEmAtraso:0, media:0}));
+  DB.classesRaw = data.classes;
+  DB.turmas = data.classes.map(x => Object.assign({}, x, {nome:x.name, turno:x.shift || '', sala:'', capacidade:x.capacity || 0, ocupacao:0, director:''}));
+  DB.funcionarios = data.staff.map(x => Object.assign({}, x, {nome:x.full_name, funcao:x.job_title || '', telefone:x.phone || ''}));
+  DB.professores = data.staff.filter(x => /professor|teacher|docente/i.test(x.job_title || '')).map(x => Object.assign({}, x, {nome:x.full_name, disciplina:'', carga:0, telefone:x.phone || ''}));
+  DB.subjectsRaw = data.subjects;
+  DB.assessments = data.assessments;
+  DB.notas = data.grades.map(x => Object.assign({}, x, {alunoId:x.student_id, disciplina:'Avaliação', mac:x.score, npp:x.score, npt:x.score}));
+  DB.propinas = data.fee_accounts.map(x => Object.assign({}, x, {alunoId:x.student_id, mes:x.description, valor:Number(x.amount) || 0, estado:x.status === 'paid' ? 'Pago' : x.status === 'overdue' ? 'Em Atraso' : 'Pendente', dataPagamento:null, metodo:null}));
+  DB.facturas = data.school_financial_documents.map(x => Object.assign({}, x, {valor:Number(x.total) || 0, data:x.issue_date, estado:x.status, nif:x.customer_tax_number || ''}));
+  DB.sumarios = data.lesson_summaries.map(x => Object.assign({}, x, {turma:(DB.classesRaw.find(c => c.id === x.class_id) || {}).name || '', disciplina:(DB.subjectsRaw.find(c => c.id === x.subject_id) || {}).name || '', data:x.lesson_date, conteudo:x.topic}));
+  DB.faltas = data.attendance.map(x => Object.assign({}, x, {alunoId:x.student_id, data:x.attendance_date, justificada:x.status === 'excused'}));
+  DB.ocorrencias = data.student_incidents.map(x => Object.assign({}, x, {alunoId:x.student_id, tipo:x.category, data:x.occurrence_date}));
+  DB.logs = data.audit_logs.map(x => Object.assign({}, x, {data:x.created_at, user:x.actor_id || '', acao:x.action}));
+  DB.materiais = data.school_stock_products.map(x => Object.assign({}, x, {nome:x.name, stock:0, preco:Number(x.sale_price) || 0}));
+  DB.rotas = data.school_transport_routes.map(x => Object.assign({}, x, {nome:x.name, motorista:x.driver_name || '', alunos:0, autocarro:''}));
+  DB.preInscricoes = [];
+  DB.livros = [];
+}
+
+async function enterApplication(authUser) {
+  await loadSchoolData(authUser);
   $('#login-screen').classList.add('hidden');
   $('#app').classList.remove('hidden');
   $('#user-name').textContent = DB.user.name.charAt(0).toUpperCase() + DB.user.name.slice(1);
-  $('#user-role').textContent = $('#login-role').selectedOptions[0].textContent;
+  $('#user-role').textContent = DB.user.roleSource;
   $('#user-avatar').textContent = DB.user.name.charAt(0).toUpperCase();
   renderNav();
   navigate('dashboard');
+}
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const submit = $('#login-form button[type="submit"]);
+  submit.disabled = true;
+  submit.textContent = 'A autenticar…';
+  try {
+    const result = await KanawaAPI.login($('#login-user').value.trim(), $('#login-pass').value);
+    await enterApplication(result.user);
+  } catch (error) { toast(error.message || 'Não foi possível iniciar sessão.', 'danger'); }
+  finally { submit.disabled = false; submit.textContent = 'Entrar no Sistema'; }
 });
 
-$('#btn-logout').addEventListener('click', () => {
-  DB.user = null;
+$('#btn-logout').addEventListener('click', async () => {
+  try { await KanawaAPI.logout(); } catch (_) {}
+  DB.user = null; DB.tenantId = null;
   $('#app').classList.add('hidden');
   $('#login-screen').classList.remove('hidden');
 });
 
+(async () => {
+  try { const session = await KanawaAPI.session(); if (session.authenticated && session.user) await enterApplication(session.user); }
+  catch (_) { /* Sem sessão activa: manter o ecrã de autenticação. */ }
+})();
+
 $('#modal-close').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-$('#btn-notif').addEventListener('click', () => toast('🔔 3 alertas pendentes: 2 propinas em atraso, 1 pauta pendente'));
-
-/* Fechar modal com ESC */
+$('#btn-notif').addEventListener('click', () => toast('Não existem notificações carregadas.'));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
