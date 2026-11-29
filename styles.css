@@ -305,3 +305,8 @@ tbody tr:last-child td { border-bottom: none; }
 .stat-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
 .stat-row:last-child { border-bottom: none; }
 .stat-row strong { font-weight: 600; }
+.login-switch{display:block;width:100%;margin-top:12px;border:0;background:transparent;color:var(--primary);font-weight:600;text-decoration:underline;padding:8px;cursor:pointer}
+#register-form{margin-top:14px;display:grid;gap:10px}
+#register-form.hidden{display:none}
+#register-form label{display:grid;gap:5px;font-size:13px;font-weight:600}
+#register-form input,#register-form select{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px}

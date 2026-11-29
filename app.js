@@ -1041,8 +1041,12 @@ function roleForUI(role) {
 }
 
 async function loadSchoolData(authUser) {
-  const memberships = await KanawaAPI.list('tenant_members', { select:'id,tenant_id,role,status', user_id:'eq.' + authUser.id, status:'eq.active', limit:'10' });
-  if (!memberships.length) throw new Error('A conta foi autenticada, mas ainda não tem vínculo activo com uma escola. Peça ao administrador para concluir o registo.');
+  let memberships = await KanawaAPI.list('tenant_members', { select:'id,tenant_id,role,status', user_id:'eq.' + authUser.id, status:'eq.active', limit:'10' });
+  if (!memberships.length && authUser.user_metadata && authUser.user_metadata.school_registration) {
+    await KanawaAPI.registerSchool();
+    memberships = await KanawaAPI.list('tenant_members', { select:'id,tenant_id,role,status', user_id:'eq.' + authUser.id, status:'eq.active', limit:'10' });
+  }
+  if (!memberships.length) throw new Error('A conta foi autenticada, mas ainda não tem vínculo activo com uma escola. Conclua o registo da instituição ou peça ao administrador para o associar.');
   const membership = memberships[0];
   const tenantId = membership.tenant_id;
   const tables = ['tenants','academic_years','students','classes','staff','subjects','assessments','grades','fee_accounts','school_financial_documents','lesson_summaries','attendance','student_incidents','audit_logs','school_stock_products','school_transport_routes'];
@@ -1086,6 +1090,41 @@ async function enterApplication(authUser) {
   renderNav();
   navigate('dashboard');
 }
+
+$('#show-register').addEventListener('click', () => {
+  $('#login-form').classList.add('hidden');
+  $('#show-register').classList.add('hidden');
+  $('#register-form').classList.remove('hidden');
+});
+$('#show-login').addEventListener('click', () => {
+  $('#register-form').classList.add('hidden');
+  $('#login-form').classList.remove('hidden');
+  $('#show-register').classList.remove('hidden');
+});
+$('#register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = $('#register-form button[type="submit"]');
+  button.disabled = true;
+  button.textContent = 'A criar conta…';
+  try {
+    const school = {
+      legal_name: $('#reg-legal-name').value.trim(),
+      trade_name: $('#reg-trade-name').value.trim(),
+      institution_type: $('#reg-type').value,
+      tax_number: $('#reg-tax-number').value.trim(),
+      country_code: 'AO', locale: 'pt-AO', currency_code: 'AOA', timezone: 'Africa/Luanda'
+    };
+    const result = await KanawaAPI.register($('#reg-email').value.trim(), $('#reg-password').value, school);
+    if (result.confirmation_required) {
+      toast('Conta criada. Confirme o email enviado e depois inicie sessão.', 'success');
+      $('#register-form').reset();
+      $('#show-login').click();
+    } else {
+      await enterApplication(result.user);
+    }
+  } catch (error) { toast(error.message || 'Não foi possível concluir o registo.', 'danger'); }
+  finally { button.disabled = false; button.textContent = 'Criar conta e instituição'; }
+});
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();

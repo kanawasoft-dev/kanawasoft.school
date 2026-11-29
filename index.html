@@ -26,6 +26,23 @@
         </label>
         <button type="submit" class="btn-primary">Entrar no Sistema</button>
       </form>
+      <button type="button" id="show-register" class="login-switch">Registar uma instituição</button>
+      <form id="register-form" class="hidden">
+        <label>Nome legal da instituição<input id="reg-legal-name" required maxlength="180"></label>
+        <label>Nome comercial (opcional)<input id="reg-trade-name"></label>
+        <label>Tipo de instituição
+          <select id="reg-type">
+            <option value="school">Escola</option><option value="college">Colégio</option>
+            <option value="university">Universidade</option><option value="institute">Instituto</option>
+            <option value="training_center">Centro de Formação</option><option value="academy">Academia</option>
+          </select>
+        </label>
+        <label>NIF (opcional)<input id="reg-tax-number"></label>
+        <label>Email do administrador<input type="email" id="reg-email" autocomplete="email" required></label>
+        <label>Palavra-passe (mínimo 10 caracteres)<input type="password" id="reg-password" autocomplete="new-password" minlength="10" required></label>
+        <button type="submit" class="btn-primary">Criar conta e instituição</button>
+        <button type="button" id="show-login" class="login-switch">Já tenho conta — iniciar sessão</button>
+      </form>
       <div class="login-footer">Acesso seguro da instituição · © 2026 KANAWA SOFT</div>
     </div>
   </div>
