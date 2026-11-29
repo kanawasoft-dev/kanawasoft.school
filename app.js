@@ -3,109 +3,14 @@
    Todos os módulos num único ficheiro app.js
    ============================================================ */
 
-/* ---------- ESTADO GLOBAL (simulação de BD) ---------- */
+/* ---------- ESTADO DA APLICAÇÃO (dados carregados pela API) ---------- */
 const DB = {
-  escola: { nome: 'Complexo Escolar Kanawasoft', nif: '5417601234', endereco: 'Luanda, Angola' },
-  user: null,
-  anoLectivo: '2025/2026',
-
-  alunos: [
-    { id: 1, nome: 'Ana Manuel Domingos', classe: '10ª', turma: 'A', turno: 'Manhã', encarregado: 'Manuel Domingos', nif: '004123456LA041', estado: 'Activo', propinasEmAtraso: 0, media: 15.4 },
-    { id: 2, nome: 'Bruno Silva Neto', classe: '10ª', turma: 'A', turno: 'Manhã', encarregado: 'Joana Silva', nif: '005987654LA032', estado: 'Activo', propinasEmAtraso: 2, media: 11.2 },
-    { id: 3, nome: 'Carla José Kiala', classe: '11ª', turma: 'B', turno: 'Tarde', encarregado: 'José Kiala', nif: '003456123LA019', estado: 'Activo', propinasEmAtraso: 0, media: 17.8 },
-    { id: 4, nome: 'David Mateus', classe: '9ª', turma: 'C', turno: 'Manhã', encarregado: 'Marta Mateus', nif: '002111222LA077', estado: 'Activo', propinasEmAtraso: 1, media: 13.0 },
-    { id: 5, nome: 'Eva Cristina Lopes', classe: '12ª', turma: 'A', turno: 'Noite', encarregado: 'Paulo Lopes', nif: '001999888LA011', estado: 'Activo', propinasEmAtraso: 0, media: 16.5 },
-    { id: 6, nome: 'Fábio André Pinto', classe: '10ª', turma: 'B', turno: 'Tarde', encarregado: 'Rita Pinto', nif: '006333444LA088', estado: 'Suspenso', propinasEmAtraso: 3, media: 9.8 },
-  ],
-
-  professores: [
-    { id: 1, nome: 'Prof. Alberto Cabral', disciplina: 'Matemática', carga: 22, telefone: '923000111' },
-    { id: 2, nome: 'Profª. Beatriz Ngola', disciplina: 'Português', carga: 20, telefone: '923000222' },
-    { id: 3, nome: 'Prof. Carlos Muanza', disciplina: 'Física', carga: 18, telefone: '923000333' },
-    { id: 4, nome: 'Profª. Dulce Kambanda', disciplina: 'Biologia', carga: 16, telefone: '923000444' },
-  ],
-
-  turmas: [
-    { id: 1, nome: '10ª A', turno: 'Manhã', sala: 'Sala 12', capacidade: 40, ocupacao: 38, director: 'Prof. Alberto Cabral' },
-    { id: 2, nome: '10ª B', turno: 'Tarde', sala: 'Sala 08', capacidade: 40, ocupacao: 35, director: 'Profª. Beatriz Ngola' },
-    { id: 3, nome: '11ª B', turno: 'Tarde', sala: 'Sala 15', capacidade: 38, ocupacao: 33, director: 'Prof. Carlos Muanza' },
-    { id: 4, nome: '12ª A', turno: 'Noite', sala: 'Sala 21', capacidade: 36, ocupacao: 30, director: 'Profª. Dulce Kambanda' },
-  ],
-
-  notas: [
-    { alunoId: 1, disciplina: 'Matemática', mac: 14, npp: 16, npt: 15 },
-    { alunoId: 1, disciplina: 'Português', mac: 15, npp: 14, npt: 17 },
-    { alunoId: 2, disciplina: 'Matemática', mac: 10, npp: 11, npt: 12 },
-    { alunoId: 3, disciplina: 'Matemática', mac: 18, npp: 17, npt: 18 },
-  ],
-
-  propinas: [
-    { id: 1, alunoId: 1, mes: 'Fevereiro', valor: 45000, estado: 'Pago', dataPagamento: '2026-02-05', metodo: 'Multicaxa' },
-    { id: 2, alunoId: 2, mes: 'Fevereiro', valor: 45000, estado: 'Em Atraso', dataPagamento: null, metodo: null },
-    { id: 3, alunoId: 3, mes: 'Fevereiro', valor: 50000, estado: 'Pago', dataPagamento: '2026-02-08', metodo: 'Transferência' },
-    { id: 4, alunoId: 4, mes: 'Fevereiro', valor: 40000, estado: 'Pendente', dataPagamento: null, metodo: null },
-    { id: 5, alunoId: 5, mes: 'Fevereiro', valor: 55000, estado: 'Pago', dataPagamento: '2026-02-03', metodo: 'Numerário' },
-  ],
-
-  facturas: [
-    { id: 'FT 2026/001', alunoId: 1, valor: 45000, data: '2026-02-05', estado: 'Emitida', nif: '004123456LA041' },
-    { id: 'FT 2026/002', alunoId: 3, valor: 50000, data: '2026-02-08', estado: 'Emitida', nif: '003456123LA019' },
-    { id: 'FT 2026/003', alunoId: 5, valor: 55000, data: '2026-02-03', estado: 'Emitida', nif: '001999888LA011' },
-  ],
-
-  preInscricoes: [
-    { id: 1, nome: 'Gabriel Simão', classe: '7ª', estado: 'Aguarda teste', data: '2026-01-15' },
-    { id: 2, nome: 'Helena Faria', classe: '10ª', estado: 'Admitido', data: '2026-01-20' },
-    { id: 3, nome: 'Ivo Bento', classe: '7ª', estado: 'Em análise', data: '2026-01-22' },
-  ],
-
-  sumarios: [
-    { id: 1, turma: '10ª A', disciplina: 'Matemática', data: '2026-02-10', conteudo: 'Funções quadráticas — introdução' },
-    { id: 2, turma: '10ª A', disciplina: 'Português', data: '2026-02-10', conteudo: 'Análise do conto "A Menina Sem Palavras"' },
-  ],
-
-  faltas: [
-    { alunoId: 2, data: '2026-02-11', disciplina: 'Matemática', justificada: false },
-    { alunoId: 4, data: '2026-02-10', disciplina: 'Português', justificada: true },
-  ],
-
-  ocorrencias: [
-    { id: 1, alunoId: 6, tipo: 'Advertência', descricao: 'Falta de respeito ao professor', data: '2026-02-09' },
-    { id: 2, alunoId: 1, tipo: 'Elogio', descricao: 'Melhor aluna do trimestre', data: '2026-02-01' },
-  ],
-
-  funcionarios: [
-    { id: 1, nome: 'Alberto Cabral', funcao: 'Professor', salario: 180000, irt: 12000, inss: 5400 },
-    { id: 2, nome: 'Beatriz Ngola', funcao: 'Professora', salario: 175000, irt: 11000, inss: 5250 },
-    { id: 3, nome: 'Mário Santos', funcao: 'Secretário', salario: 120000, irt: 7000, inss: 3600 },
-    { id: 4, nome: 'Lucia Ferreira', funcao: 'Tesoureira', salario: 130000, irt: 8000, inss: 3900 },
-  ],
-
-  materiais: [
-    { id: 1, nome: 'Uniforme Completo', stock: 45, preco: 12000 },
-    { id: 2, nome: 'Bata Escolar', stock: 60, preco: 8000 },
-    { id: 3, nome: 'Caderno A4 (100 fls)', stock: 120, preco: 1500 },
-    { id: 4, nome: 'Kit Lápis + Borracha', stock: 90, preco: 2500 },
-  ],
-
-  livros: [
-    { id: 1, titulo: 'Matemática 10ª Classe', autor: 'MED', disponiveis: 12, total: 20 },
-    { id: 2, titulo: 'Português 10ª Classe', autor: 'MED', disponiveis: 8, total: 15 },
-    { id: 3, titulo: 'Física 11ª Classe', autor: 'MED', disponiveis: 5, total: 10 },
-  ],
-
-  rotas: [
-    { id: 1, nome: 'Rota A — Cazenga', motorista: 'Sr. Kiala', alunos: 18, autocarro: 'LD-45-12-KA' },
-    { id: 2, nome: 'Rota B — Viana', motorista: 'Sr. Neto', alunos: 22, autocarro: 'LD-78-23-KB' },
-  ],
-
-  logs: [
-    { data: '2026-02-11 09:12', user: 'admin', acao: 'Alteração de nota — Ana Manuel (Matemática)' },
-    { data: '2026-02-11 08:45', user: 'tesouraria', acao: 'Recibo emitido FT 2026/003' },
-    { data: '2026-02-10 16:30', user: 'secretaria', acao: 'Nova pré-inscrição — Ivo Bento' },
-  ],
+  escola: { nome: '', nif: '', endereco: '' },
+  user: null, tenantId: null, academicYearId: null, anoLectivo: '—',
+  alunos: [], professores: [], turmas: [], notas: [], propinas: [], facturas: [],
+  preInscricoes: [], sumarios: [], faltas: [], ocorrencias: [], funcionarios: [],
+  materiais: [], livros: [], rotas: [], logs: [], classesRaw: [], subjectsRaw: [], assessments: []
 };
-
 /* ---------- UTILITÁRIOS ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -204,9 +109,10 @@ PAGES.dashboard = () => {
   const receitaPrev = DB.propinas.reduce((s, p) => s + p.valor, 0) * 12;
   const receitaArrec = DB.propinas.filter(p => p.estado === 'Pago').reduce((s, p) => s + p.valor, 0);
   const inadimpl = DB.alunos.filter(a => a.propinasEmAtraso > 0).length;
-  const media = (DB.alunos.reduce((s, a) => s + a.media, 0) / DB.alunos.length).toFixed(1);
+  const media = DB.alunos.length ? (DB.alunos.reduce((s, a) => s + (Number(a.media) || 0), 0) / DB.alunos.length).toFixed(1) : '—';
   const totalTurmas = DB.turmas.length;
-  const ocupacao = Math.round(DB.turmas.reduce((s, t) => s + t.ocupacao, 0) / DB.turmas.reduce((s, t) => s + t.capacidade, 0) * 100);
+  const capacidadeTotal = DB.turmas.reduce((s, t) => s + (Number(t.capacidade) || 0), 0);
+  const ocupacao = capacidadeTotal ? Math.round(DB.turmas.reduce((s, t) => s + (Number(t.ocupacao) || 0), 0) / capacidadeTotal * 100) : 0;
 
   $('#content').innerHTML = `
     <div class="grid grid-4">
@@ -221,7 +127,7 @@ PAGES.dashboard = () => {
         <div class="card-title">Receita Prevista vs Arrecadada (mensal)</div>
         <div class="card-value sm">${fmtKz(receitaArrec)} <span style="font-size:13px;color:#6b7280">/ ${fmtKz(receitaPrev/12)}</span></div>
         <div class="progress green" style="margin-top:10px"><div style="width:${Math.min(100, receitaArrec / (receitaPrev/12) * 100)}%"></div></div>
-        <div class="hint">Taxa de cobrança: ${Math.round(receitaArrec/(receitaPrev/12)*100)}%</div>
+        <div class="hint">Taxa de cobrança: ${(receitaPrev ? Math.round(receitaArrec/(receitaPrev/12)*100) : 0)}%</div>
         <div class="stat-row"><span>Entradas de caixa hoje</span><strong>${fmtKz(32500)}</strong></div>
         <div class="stat-row"><span>Propinas em atraso</span><strong style="color:var(--danger)">${fmtKz(90000)}</strong></div>
       </div>
