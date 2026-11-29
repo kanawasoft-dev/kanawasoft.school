@@ -366,7 +366,7 @@ window.guardarAluno = async () => {
   } catch (error) { toast(error.message || 'Não foi possível gravar o aluno.', 'danger'); }
 };
 
-window.gerarContrato = () => toast('Contrato PDF gerado (simulação)', 'success');
+window.gerarContrato = () => toast('A geração de contratos será ligada ao módulo de documentos.');
 
 /* ============================================================
    MÓDULO 4 — ENCARREGADOS
@@ -385,7 +385,7 @@ PAGES.encarregados = () => {
               <td>${e}</td>
               <td>${filhos[0].nif}</td>
               <td>${filhos.map(f => `${f.nome} (${f.classe} ${f.turma})`).join('<br>')}</td>
-              <td><button class="btn sm" onclick="toast('Contacto: (simulação)', 'success')">Contactar</button></td>
+              <td><button class="btn sm" onclick="toast('O contacto do encarregado ainda não está configurado.')">Contactar</button></td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -423,7 +423,7 @@ PAGES.turmas = () => {
 PAGES.professores = () => {
   $('#content').innerHTML = `
     <div class="toolbar"><span>Corpo docente — ${DB.professores.length} professores</span>
-      <button class="btn primary" onclick="toast('Formulário de cadastro (simulação)')">+ Novo Professor</button>
+      <button class="btn primary" onclick="toast('O cadastro de professores será ligado ao formulário de recursos humanos.')">+ Novo Professor</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -712,7 +712,7 @@ PAGES.propinas = () => {
     <div class="toolbar" style="margin-top:16px">
       <span>Propinas de Fevereiro / 2026</span>
       <div>
-        <button class="btn" onclick="toast('Geração massiva de propinas do ano lectivo (simulação)', 'success')">⚙ Gerar Propinas do Ano</button>
+        <button class="btn" onclick="toast('A geração automática de propinas ainda precisa de regras e processamento transaccional.')">⚙ Gerar Propinas do Ano</button>
         <button class="btn primary" onclick="registarPagamento()">💵 Registar Pagamento</button>
       </div>
     </div>
@@ -797,9 +797,9 @@ PAGES.tesouraria = () => {
       <div class="card">
         <div class="card-title">Operações</div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn success" onclick="toast('Caixa aberto com sucesso', 'success')">✔ Abrir Caixa</button>
-          <button class="btn danger" onclick="toast('Caixa encerrado. Mapa gerado.', 'success')">✕ Fechar Caixa</button>
-          <button class="btn" onclick="toast('Registo de despesa (simulação)')">+ Registar Despesa</button>
+          <button class="btn success" onclick="toast('A abertura de caixa ainda não está ligada à API.')">✔ Abrir Caixa</button>
+          <button class="btn danger" onclick="toast('O fecho de caixa ainda não está ligado à API.')">✕ Fechar Caixa</button>
+          <button class="btn" onclick="toast('O registo de despesas será ligado à API financeira.')">+ Registar Despesa</button>
           <button class="btn" onclick="toast('Mapa de caixa exportado em PDF')">📄 Exportar Mapa</button>
         </div>
       </div>
@@ -1072,31 +1072,10 @@ PAGES.logs = () => {
    ============================================================ */
 PAGES.saas = () => {
   $('#content').innerHTML = `
-    <div class="grid grid-4">
-      ${kpi('Escolas Clientes', 12, '+3 este mês', 'icon-blue', '🏫', 'up')}
-      ${kpi('Alunos Totais', 4521, 'Todas instituições', 'icon-purple', '👨‍🎓', 'up')}
-      ${kpi('MRR', fmtKz(4850000), 'Receita recorrente', 'icon-green', '💵', 'up')}
-      ${kpi('Em Teste', 3, 'Fim em 15 dias', 'icon-orange', '⏳', 'down')}
-    </div>
-    <div class="section-title">Instituições subscritas <div class="line"></div></div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Instituição</th><th>Plano</th><th>Alunos</th><th>Estado</th><th>Renovação</th><th>Acções</th></tr></thead>
-        <tbody>
-          ${[
-            ['Complexo Kanawasoft', 'Premium', 820, 'Activo', '2026-12-31'],
-            ['Colégio Esperança', 'Standard', 450, 'Activo', '2026-08-15'],
-            ['Instituto Novo Saber', 'Basic', 210, 'Activo', '2026-06-30'],
-            ['Escola Pequeno Génio', 'Trial', 85, 'Em Teste', '2026-03-01'],
-            ['Colégio Horizonte', 'Premium', 1100, 'Activo', '2026-11-20'],
-          ].map(([n, p, a, s, r]) => `
-            <tr><td>${n}</td><td><span class="tag tag-info">${p}</span></td><td>${a}</td>
-              <td><span class="tag ${s === 'Activo' ? 'tag-success' : 'tag-warning'}">${s}</span></td>
-              <td>${r}</td>
-              <td><button class="btn sm" onclick="toast('Gerir instituição')">Gerir</button></td></tr>
-          `).join('')}
-        </tbody>
-      </table>
+    <div class="card">
+      <div class="card-title">Painel SaaS central</div>
+      <p>Este painel é reservado à equipa central KANAWA SOFT. As métricas globais e a gestão de subscrições ainda não estão ligadas a uma API administrativa dedicada.</p>
+      <p class="hint" style="margin-top:10px">Não são apresentados números fictícios nem instituições de demonstração.</p>
     </div>
   `;
 };
@@ -1165,6 +1144,8 @@ async function enterApplication(authUser) {
   $('#user-role').textContent = DB.user.roleSource;
   $('#user-avatar').textContent = DB.user.name.charAt(0).toUpperCase();
   renderNav();
+  const yearBadge = $('.badge-year');
+  if (yearBadge) yearBadge.textContent = 'Ano Lectivo ' + DB.anoLectivo;
   navigate('dashboard');
 }
 

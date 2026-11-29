@@ -1,6 +1,7 @@
-import { json, authenticatedSession, appendCookies } from "../../_shared/supabase.js";
+import { json, authenticatedSession, appendCookies, assertSameOrigin } from "../../_shared/supabase.js";
 
 export async function onRequestPost({ request, env }) {
+  try { assertSameOrigin(request); } catch (error) { return json({ error: error.message }, 403); }
   const session = await authenticatedSession(request, env);
   if (!session.user) return appendCookies(json({ error: "Inicie sessão novamente." }, 401), session.cookies);
   const school = session.user.user_metadata?.school_registration;
