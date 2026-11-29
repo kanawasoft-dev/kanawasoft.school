@@ -21,6 +21,8 @@
   window.KanawaAPI = Object.freeze({
     health: () => request("/api/health"),
     login: (email, password) => request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+    register: (email, password, school) => request("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, school }) }),
+    registerSchool: () => request("/api/auth/register-school", { method: "POST", body: "{}" }),
     session: () => request("/api/auth/session"),
     logout: () => request("/api/auth/logout", { method: "POST", body: "{}" }),
     list: (table, query = {}) => request(`/api/data/${encodeURIComponent(table)}${queryString(query)}`),
