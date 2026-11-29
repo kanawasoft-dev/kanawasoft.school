@@ -42,4 +42,4 @@ O domínio já está associado ao projeto Cloudflare Pages `kanawasoft-school-pr
 
 ## Estado
 
-A base Supabase existente contém as migrações e tabelas do sistema, com RLS activado. A interface antiga ainda contém módulos demonstrativos e deve ser migrada módulo a módulo para usar `window.KanawaAPI` antes de produção com dados reais. Não usar dados de demonstração como dados de escola.
+A base Supabase existente contém as migrações e tabelas do sistema, com RLS activado. A autenticação, carregamento do contexto da instituição e operações de criação de alunos, notas, sumários e pagamentos já usam `window.KanawaAPI`. Os restantes formulários ainda devem ser revistos módulo a módulo antes de produção. Pré-inscrições continuam bloqueadas até existir uma tabela oficial para esse fluxo. Não usar dados de demonstração como dados de escola.

@@ -1,0 +1,36 @@
+name: Deploy Kanawasoft School to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment target
+        required: true
+        type: choice
+        options:
+          - preview
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Block production until release approval
+        if: ${{ inputs.target == 'production' && vars.SCHOOL_PRODUCTION_READY != 'true' }}
+        run: |
+          echo "Production is blocked until all modules have been migrated and verified."
+          exit 1
+      - name: Deploy Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=kanawasoft-school-pro --branch=${{ inputs.target == 'production' && 'main' || 'preview' }}

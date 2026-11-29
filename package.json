@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check app/data-api.js && node --check functions/_shared/supabase.js && node --check functions/api/health.js && node --check functions/api/auth/login.js && node --check functions/api/auth/session.js && node --check functions/api/auth/logout.js && node --check 'functions/api/data/[table].js' && node --check 'functions/api/data/[table]/[id].js'"
+    "check": "node --check app.js && node --check app/data-api.js && node --check functions/_shared/supabase.js && node --check functions/api/health.js && node --check functions/api/auth/login.js && node --check functions/api/auth/session.js && node --check functions/api/auth/logout.js && node --check functions/api/auth/register.js && node --check functions/api/auth/register-school.js && node --check 'functions/api/data/[table].js' && node --check 'functions/api/data/[table]/[id].js' && node --check scripts/build-pages.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "test": "npm run check && npm run build:pages"
   }
 }
