@@ -1186,7 +1186,7 @@ $('#register-form').addEventListener('submit', async (e) => {
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const submit = $('#login-form button[type="submit"]);
+  const submit = $('#login-form button[type="submit"]');
   submit.disabled = true;
   submit.textContent = 'A autenticar…';
   try {
