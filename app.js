@@ -116,7 +116,7 @@ PAGES.dashboard = () => {
 
   $('#content').innerHTML = `
     <div class="grid grid-4">
-      ${kpi('Alunos Activos', alunosActivos, '+12 vs 2024/25', 'icon-blue', '👨‍🎓', 'up')}
+      ${kpi('Alunos Activos', alunosActivos, 'Registos da instituição', 'icon-blue', '👨‍🎓', 'up')}
       ${kpi('Receita Arrecadada', fmtKz(receitaArrec), 'Este mês', 'icon-green', '💵', 'up')}
       ${kpi('Inadimplentes', inadimpl, 'Alunos com atraso', 'icon-red', '⚠️', 'down')}
       ${kpi('Média Geral', media, 'Escala 0–20', 'icon-purple', '📈', 'up')}
@@ -126,7 +126,7 @@ PAGES.dashboard = () => {
       <div class="card">
         <div class="card-title">Receita Prevista vs Arrecadada (mensal)</div>
         <div class="card-value sm">${fmtKz(receitaArrec)} <span style="font-size:13px;color:#6b7280">/ ${fmtKz(receitaPrev/12)}</span></div>
-        <div class="progress green" style="margin-top:10px"><div style="width:${Math.min(100, receitaArrec / (receitaPrev/12) * 100)}%"></div></div>
+        <div class="progress green" style="margin-top:10px"><div style="width:${(receitaPrev ? Math.min(100, receitaArrec / (receitaPrev/12) * 100) : 0)}%"></div></div>
         <div class="hint">Taxa de cobrança: ${(receitaPrev ? Math.round(receitaArrec/(receitaPrev/12)*100) : 0)}%</div>
         <div class="stat-row"><span>Entradas de caixa hoje</span><strong>${fmtKz(32500)}</strong></div>
         <div class="stat-row"><span>Propinas em atraso</span><strong style="color:var(--danger)">${fmtKz(90000)}</strong></div>
@@ -148,20 +148,18 @@ PAGES.dashboard = () => {
     <div class="grid grid-3">
       <div class="card">
         <div class="card-title">📅 Próximos eventos</div>
-        <div class="stat-row"><span>Conselho de notas</span><strong>15 Fev</strong></div>
-        <div class="stat-row"><span>Limite pagamento propinas</span><strong>10 Fev</strong></div>
-        <div class="stat-row"><span>Reunião de pais (10ª A)</span><strong>18 Fev</strong></div>
+        <div class="stat-row"><span>Eventos</span><strong>Sem registos</strong></div>
+        <div class="hint">Os eventos serão apresentados quando forem registados pela instituição.</div>
       </div>
       <div class="card">
         <div class="card-title">🎂 Aniversariantes do dia</div>
-        <div class="stat-row"><span>Carla José Kiala (11ª B)</span><strong>🎉</strong></div>
-        <div class="stat-row"><span>David Mateus (9ª C)</span><strong>🎉</strong></div>
+        <div class="stat-row"><span>Aniversariantes</span><strong>Sem registos</strong></div>
       </div>
       <div class="card">
         <div class="card-title">🚨 Alertas pedagógicos</div>
-        <div class="stat-row"><span>Alunos com excesso de faltas</span><strong style="color:var(--danger)">3</strong></div>
-        <div class="stat-row"><span>Médias abaixo de 10</span><strong style="color:var(--danger)">1</strong></div>
-        <div class="stat-row"><span>Pautas pendentes</span><strong>2</strong></div>
+        <div class="stat-row"><span>Faltas não justificadas</span><strong style="color:var(--danger)">${DB.faltas.filter(x => !x.justificada).length}</strong></div>
+        <div class="stat-row"><span>Alunos sem média calculada</span><strong>${DB.alunos.filter(x => !Number(x.media)).length}</strong></div>
+        <div class="stat-row"><span>Ocorrências registadas</span><strong>${DB.ocorrencias.length}</strong></div>
       </div>
     </div>
   `;
@@ -328,41 +326,46 @@ window.guardarAluno = async () => {
   const classRow = DB.classesRaw.find(x => x.name === className || x.grade_level === grade);
   try {
     const inserted = await KanawaAPI.insert('students', {
-      tenant_id: DB.tenantId,
-      student_number: 'ALU-' + Date.now(),
-      full_name: nome,
-      status: 'active'
+      tenant_id: DB.tenantId, student_number: 'ALU-' + Date.now(),
+      full_name: nome, status: 'active'
     });
     const student = Array.isArray(inserted) ? inserted[0] : inserted;
     if (!student || !student.id) throw new Error('O Supabase não devolveu o aluno criado.');
-    if (DB.academicYearId) {
-      await KanawaAPI.insert('enrollments', {
-        tenant_id: DB.tenantId, student_id: student.id,
-        class_id: classRow ? classRow.id : null,
-        academic_year_id: DB.academicYearId,
-        enrolled_on: new Date().toISOString().slice(0,10), status: 'active'
-      });
-    }
     const guardianName = $('#al-enc').value.trim();
-    if (guardianName) {
-      const guardianResult = await KanawaAPI.insert('guardians', {
-        tenant_id: DB.tenantId, full_name: guardianName,
-        tax_number: $('#al-nif').value.trim() || null
-      });
-      const guardian = Array.isArray(guardianResult) ? guardianResult[0] : guardianResult;
-      if (guardian && guardian.id) {
-        await KanawaAPI.insert('student_guardians', {
-          tenant_id: DB.tenantId, student_id: student.id, guardian_id: guardian.id,
-          relationship: 'Encarregado de educação', is_primary: true
-        });
-      }
-    }
     DB.alunos.push(Object.assign({}, student, {
       nome: student.full_name, nif: '', classe: grade, turma: section,
       turno: $('#al-turno').value, encarregado: guardianName,
       estado: 'Activo', propinasEmAtraso: 0, media: 0
     }));
-    closeModal(); toast('Aluno gravado no Supabase.', 'success'); PAGES.alunos();
+    const warnings = [];
+    if (DB.academicYearId) {
+      try {
+        await KanawaAPI.insert('enrollments', {
+          tenant_id: DB.tenantId, student_id: student.id,
+          class_id: classRow ? classRow.id : null,
+          academic_year_id: DB.academicYearId,
+          enrolled_on: new Date().toISOString().slice(0,10), status: 'active'
+        });
+      } catch (error) { warnings.push('matrícula: ' + error.message); }
+    } else warnings.push('não existe ano lectivo activo para criar matrícula');
+    if (guardianName) {
+      try {
+        const guardianResult = await KanawaAPI.insert('guardians', {
+          tenant_id: DB.tenantId, full_name: guardianName,
+          tax_number: $('#al-nif').value.trim() || null
+        });
+        const guardian = Array.isArray(guardianResult) ? guardianResult[0] : guardianResult;
+        if (guardian && guardian.id) {
+          await KanawaAPI.insert('student_guardians', {
+            tenant_id: DB.tenantId, student_id: student.id, guardian_id: guardian.id,
+            relationship: 'Encarregado de educação', is_primary: true
+          });
+        }
+      } catch (error) { warnings.push('encarregado: ' + error.message); }
+    }
+    closeModal();
+    toast(warnings.length ? 'Aluno gravado. Atenção: ' + warnings.join(' | ') : 'Aluno e dados relacionados gravados no Supabase.', warnings.length ? 'danger' : 'success');
+    PAGES.alunos();
   } catch (error) { toast(error.message || 'Não foi possível gravar o aluno.', 'danger'); }
 };
 
