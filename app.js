@@ -9,7 +9,7 @@ const DB = {
   user: null, tenantId: null, academicYearId: null, anoLectivo: '—',
   alunos: [], professores: [], turmas: [], notas: [], propinas: [], facturas: [],
   preInscricoes: [], sumarios: [], faltas: [], ocorrencias: [], funcionarios: [],
-  materiais: [], livros: [], rotas: [], logs: [], classesRaw: [], subjectsRaw: [], assessments: []
+  materiais: [], livros: [], rotas: [], logs: [], classesRaw: [], subjectsRaw: [], assessments: [], grades: [], currencyCode: 'AOA'
 };
 /* ---------- UTILITÁRIOS ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -231,25 +231,8 @@ window.novaPreInscricao = () => {
     </div>
   `);
 };
-window.guardarPI = () => {
-  const nome = $('#pi-nome').value.trim();
-  if (!nome) return toast('Indique o nome do candidato', 'danger');
-  DB.preInscricoes.push({
-    id: DB.preInscricoes.length + 1,
-    nome, classe: $('#pi-classe').value,
-    estado: 'Em análise',
-    data: new Date().toISOString().slice(0, 10)
-  });
-  closeModal(); toast('Pré-inscrição registada com sucesso', 'success'); PAGES.preinscricoes();
-};
-window.alterarEstadoPI = (id) => {
-  const p = DB.preInscricoes.find(x => x.id === id);
-  const estados = ['Em análise', 'Aguarda teste', 'Admitido', 'Rejeitado'];
-  const next = estados[(estados.indexOf(p.estado) + 1) % estados.length];
-  p.estado = next;
-  toast(`Estado alterado para: ${next}`, 'success');
-  PAGES.preinscricoes();
-};
+window.guardarPI = () => toast('O módulo de pré-inscrições ainda precisa da tabela admission_applications no Supabase. Nenhum dado foi guardado localmente.', 'danger');
+window.alterarEstadoPI = () => toast('A alteração de pré-inscrições fica bloqueada até a tabela oficial ser criada no Supabase.', 'danger');
 
 /* ============================================================
    MÓDULO 3 — ALUNOS
@@ -335,16 +318,52 @@ window.matricularAluno = () => {
     </div>
   `);
 };
-window.guardarAluno = () => {
+window.guardarAluno = async () => {
   const nome = $('#al-nome').value.trim();
   if (!nome) return toast('Nome obrigatório', 'danger');
-  DB.alunos.push({
-    id: DB.alunos.length + 1, nome,
-    classe: $('#al-classe').value, turma: $('#al-turma').value,
-    turno: $('#al-turno').value, encarregado: $('#al-enc').value,
-    nif: $('#al-nif').value, estado: 'Activo', propinasEmAtraso: 0, media: 0
-  });
-  closeModal(); toast('Aluno matriculado com sucesso', 'success'); PAGES.alunos();
+  if (!DB.tenantId) return toast('Sessão da instituição inválida.', 'danger');
+  const grade = $('#al-classe').value;
+  const section = $('#al-turma').value;
+  const className = grade + ' ' + section;
+  const classRow = DB.classesRaw.find(x => x.name === className || x.grade_level === grade);
+  try {
+    const inserted = await KanawaAPI.insert('students', {
+      tenant_id: DB.tenantId,
+      student_number: 'ALU-' + Date.now(),
+      full_name: nome,
+      status: 'active'
+    });
+    const student = Array.isArray(inserted) ? inserted[0] : inserted;
+    if (!student || !student.id) throw new Error('O Supabase não devolveu o aluno criado.');
+    if (DB.academicYearId) {
+      await KanawaAPI.insert('enrollments', {
+        tenant_id: DB.tenantId, student_id: student.id,
+        class_id: classRow ? classRow.id : null,
+        academic_year_id: DB.academicYearId,
+        enrolled_on: new Date().toISOString().slice(0,10), status: 'active'
+      });
+    }
+    const guardianName = $('#al-enc').value.trim();
+    if (guardianName) {
+      const guardianResult = await KanawaAPI.insert('guardians', {
+        tenant_id: DB.tenantId, full_name: guardianName,
+        tax_number: $('#al-nif').value.trim() || null
+      });
+      const guardian = Array.isArray(guardianResult) ? guardianResult[0] : guardianResult;
+      if (guardian && guardian.id) {
+        await KanawaAPI.insert('student_guardians', {
+          tenant_id: DB.tenantId, student_id: student.id, guardian_id: guardian.id,
+          relationship: 'Encarregado de educação', is_primary: true
+        });
+      }
+    }
+    DB.alunos.push(Object.assign({}, student, {
+      nome: student.full_name, nif: '', classe: grade, turma: section,
+      turno: $('#al-turno').value, encarregado: guardianName,
+      estado: 'Activo', propinasEmAtraso: 0, media: 0
+    }));
+    closeModal(); toast('Aluno gravado no Supabase.', 'success'); PAGES.alunos();
+  } catch (error) { toast(error.message || 'Não foi possível gravar o aluno.', 'danger'); }
 };
 
 window.gerarContrato = () => toast('Contrato PDF gerado (simulação)', 'success');
@@ -455,7 +474,7 @@ PAGES.notas = () => {
     <div class="toolbar">
       <div style="display:flex;gap:10px">
         <select id="nt-turma">${DB.turmas.map(t => `<option>${t.nome}</option>`).join('')}</select>
-        <select id="nt-disc">${DB.professores.map(p => `<option>${p.disciplina}</option>`).join('')}</select>
+        <select id="nt-disc">${DB.subjectsRaw.map(p => `<option>${p.name}</option>`).join('')}</select>
       </div>
       <button class="btn success" onclick="toast('Notas submetidas para validação', 'success')">✔ Submeter Notas</button>
     </div>
@@ -481,16 +500,45 @@ PAGES.notas = () => {
     <div class="hint" style="margin-top:10px">Fórmula MED: Média = (MAC + NPP + NPT) / 3</div>
   `;
 };
-window.guardarNota = (alunoId) => {
-  const inputs = $$(`input[data-a="${alunoId}"]`);
+window.guardarNota = async (alunoId) => {
+  const className = $('#nt-turma')?.value || '';
+  const subjectName = $('#nt-disc')?.value || '';
+  const classRow = DB.classesRaw.find(x => x.name === className);
+  const subjectRow = DB.subjectsRaw.find(x => x.name === subjectName);
+  if (!classRow || !subjectRow) return toast('Crie primeiro a turma e a disciplina no cadastro académico.', 'danger');
+  const inputs = $$('input[data-a="' + alunoId + '"]');
   const vals = {};
-  inputs.forEach(i => vals[i.dataset.f] = parseFloat(i.value) || 0);
-  let n = DB.notas.find(x => x.alunoId === alunoId);
-  if (!n) { n = { alunoId, disciplina: 'Matemática', ...vals }; DB.notas.push(n); }
-  else Object.assign(n, vals);
-  DB.logs.unshift({ data: new Date().toISOString().slice(0,16).replace('T',' '), user: DB.user.role, acao: `Nota alterada — aluno ${alunoId}` });
-  toast('Nota guardada', 'success');
-  PAGES.notas();
+  inputs.forEach(i => vals[i.dataset.f] = Math.max(0, Math.min(20, parseFloat(i.value) || 0)));
+  try {
+    for (const field of ['mac','npp','npt']) {
+      let assessment = DB.assessments.find(x => x.class_id === classRow.id && x.subject_id === subjectRow.id && String(x.title || '').toLowerCase().startsWith(field.toUpperCase().toLowerCase()));
+      if (!assessment) {
+        const made = await KanawaAPI.insert('assessments', {
+          tenant_id: DB.tenantId, class_id: classRow.id, subject_id: subjectRow.id,
+          title: field.toUpperCase(), assessment_type: 'continuous',
+          assessment_date: new Date().toISOString().slice(0,10), max_score: 20
+        });
+        assessment = Array.isArray(made) ? made[0] : made;
+        DB.assessments.push(assessment);
+      }
+      const existing = DB.grades.find(x => x.student_id === alunoId && x.assessment_id === assessment.id);
+      if (existing) {
+        const changed = await KanawaAPI.update('grades', existing.id, {score: vals[field]});
+        Object.assign(existing, Array.isArray(changed) ? changed[0] : changed);
+      } else {
+        const made = await KanawaAPI.insert('grades', {
+          tenant_id: DB.tenantId, assessment_id: assessment.id,
+          student_id: alunoId, score: vals[field], entered_by: DB.user.id
+        });
+        const row = Array.isArray(made) ? made[0] : made;
+        DB.grades.push(row);
+      }
+    }
+    const view = DB.notas.find(x => x.alunoId === alunoId) || {alunoId,mac:0,npp:0,npt:0};
+    Object.assign(view, vals);
+    if (!DB.notas.includes(view)) DB.notas.push(view);
+    toast('Notas guardadas no Supabase.', 'success'); PAGES.notas();
+  } catch (error) { toast(error.message || 'Não foi possível guardar as notas.', 'danger'); }
 };
 
 /* ============================================================
@@ -604,14 +652,24 @@ window.novoSumario = () => {
     </div>
   `);
 };
-window.guardarSumario = () => {
-  DB.sumarios.unshift({
-    id: DB.sumarios.length + 1,
-    turma: $('#sm-turma').value, disciplina: $('#sm-disc').value,
-    data: new Date().toISOString().slice(0,10),
-    conteudo: $('#sm-cont').value
-  });
-  closeModal(); toast('Sumário registado', 'success'); PAGES.sumarios();
+window.guardarSumario = async () => {
+  const classRow = DB.classesRaw.find(x => x.name === $('#sm-turma').value);
+  const subjectRow = DB.subjectsRaw.find(x => x.name === $('#sm-disc').value);
+  const topic = $('#sm-cont').value.trim();
+  if (!DB.academicYearId || !classRow || !subjectRow || !topic) {
+    return toast('Seleccione uma turma, disciplina e ano lectivo activos e indique o conteúdo.', 'danger');
+  }
+  try {
+    const result = await KanawaAPI.insert('lesson_summaries', {
+      tenant_id: DB.tenantId, academic_year_id: DB.academicYearId,
+      class_id: classRow.id, subject_id: subjectRow.id,
+      lesson_date: new Date().toISOString().slice(0,10),
+      topic, created_by: DB.user.id, status: 'draft'
+    });
+    const row = Array.isArray(result) ? result[0] : result;
+    DB.sumarios.unshift(Object.assign({}, row, {turma:classRow.name,disciplina:subjectRow.name,data:row.lesson_date,conteudo:row.topic}));
+    closeModal(); toast('Sumário gravado no Supabase.', 'success'); PAGES.sumarios();
+  } catch (error) { toast(error.message || 'Não foi possível gravar o sumário.', 'danger'); }
 };
 
 /* ============================================================
@@ -648,7 +706,7 @@ PAGES.propinas = () => {
   $('#content').innerHTML = `
     <div class="grid grid-3">
       ${kpi('Total Faturado (mês)', fmtKz(total), 'Todas as propinas', 'icon-blue', '💳', 'up')}
-      ${kpi('Arrecadado', fmtKz(pago), `${Math.round(pago/total*100)}% do total`, 'icon-green', '✅', 'up')}
+      ${kpi('Arrecadado', fmtKz(pago), `${total ? Math.round(pago/total*100) : 0}% do total`, 'icon-green', '✅', 'up')}
       ${kpi('Em Atraso', DB.propinas.filter(p => p.estado === 'Em Atraso').length, 'Propinas vencidas', 'icon-red', '⚠️', 'down')}
     </div>
     <div class="toolbar" style="margin-top:16px">
@@ -697,13 +755,24 @@ window.registarPagamento = () => {
     </div>
   `);
 };
-window.confirmarPagamento = (id) => {
-  const p = DB.propinas.find(x => x.id === id);
-  p.estado = 'Pago'; p.dataPagamento = new Date().toISOString().slice(0,10); p.metodo = $('#pg-metodo').value;
-  const a = alunoById(p.alunoId);
-  if (a.propinasEmAtraso > 0) a.propinasEmAtraso--;
-  DB.facturas.push({ id: `FT 2026/${String(DB.facturas.length + 1).padStart(3,'0')}`, alunoId: p.alunoId, valor: p.valor, data: p.dataPagamento, estado: 'Emitida', nif: $('#pg-nif').value });
-  closeModal(); toast('Pagamento registado e factura emitida', 'success'); PAGES.propinas();
+window.confirmarPagamento = async (id) => {
+  const payment = DB.propinas.find(x => x.id === id);
+  if (!payment) return toast('Conta de propina não encontrada.', 'danger');
+  const methodLabel = $('#pg-metodo').value;
+  const method = methodLabel === 'Numerário' ? 'cash' : methodLabel === 'TPA' ? 'card' : 'transfer';
+  try {
+    await KanawaAPI.update('fee_accounts', payment.id, {status:'paid'});
+    const result = await KanawaAPI.insert('payments', {
+      tenant_id: DB.tenantId, fee_account_id: payment.id,
+      amount: payment.valor, currency_code: DB.currencyCode,
+      payment_method: method, paid_at: new Date().toISOString(),
+      received_by: DB.user.id
+    });
+    payment.estado = 'Pago';
+    payment.dataPagamento = new Date().toISOString().slice(0,10);
+    payment.metodo = methodLabel;
+    closeModal(); toast('Pagamento gravado no Supabase. Emissão fiscal deve ser concluída no módulo de facturação.', 'success'); PAGES.propinas();
+  } catch (error) { toast(error.message || 'Não foi possível registar o pagamento.', 'danger'); }
 };
 
 /* ============================================================
@@ -1040,46 +1109,54 @@ function roleForUI(role) {
   return map[role] || '';
 }
 
+async function optionalList(table, query) {
+  try { return await KanawaAPI.list(table, query || {select:'*'}); }
+  catch (error) { console.warn('Tabela indisponível para este perfil:', table, error.message); return []; }
+}
+
 async function loadSchoolData(authUser) {
-  let memberships = await KanawaAPI.list('tenant_members', { select:'id,tenant_id,role,status', user_id:'eq.' + authUser.id, status:'eq.active', limit:'10' });
+  let memberships = await KanawaAPI.list('tenant_members', {select:'id,tenant_id,role,status',user_id:'eq.' + authUser.id,status:'eq.active',limit:'10'});
   if (!memberships.length && authUser.user_metadata && authUser.user_metadata.school_registration) {
     await KanawaAPI.registerSchool();
-    memberships = await KanawaAPI.list('tenant_members', { select:'id,tenant_id,role,status', user_id:'eq.' + authUser.id, status:'eq.active', limit:'10' });
+    memberships = await KanawaAPI.list('tenant_members', {select:'id,tenant_id,role,status',user_id:'eq.' + authUser.id,status:'eq.active',limit:'10'});
   }
-  if (!memberships.length) throw new Error('A conta foi autenticada, mas ainda não tem vínculo activo com uma escola. Conclua o registo da instituição ou peça ao administrador para o associar.');
+  if (!memberships.length) throw new Error('A conta foi autenticada, mas ainda não tem vínculo activo com uma escola. Conclua o registo ou peça ao administrador para associar a conta.');
   const membership = memberships[0];
   const tenantId = membership.tenant_id;
   const tables = ['tenants','academic_years','students','classes','staff','subjects','assessments','grades','fee_accounts','school_financial_documents','lesson_summaries','attendance','student_incidents','audit_logs','school_stock_products','school_transport_routes'];
-  const results = await Promise.all(tables.map(table => KanawaAPI.list(table, Object.assign({select:'*'}, table === 'tenants' ? {id:'eq.' + tenantId} : {tenant_id:'eq.' + tenantId}))));
+  const results = await Promise.all(tables.map(table => optionalList(table, Object.assign({select:'*'}, table === 'tenants' ? {id:'eq.' + tenantId} : {tenant_id:'eq.' + tenantId}))));
   const data = Object.fromEntries(tables.map((name, i) => [name, results[i]]));
   const tenant = data.tenants[0] || {};
   const activeYear = data.academic_years.find(x => x.status === 'active') || data.academic_years[0] || null;
-  DB.tenantId = tenantId;
-  DB.academicYearId = activeYear ? activeYear.id : null;
-  DB.anoLectivo = activeYear ? activeYear.name : '—';
-  DB.escola = { nome:tenant.trade_name || tenant.legal_name || 'Instituição', nif:tenant.tax_number || '', endereco:tenant.country_code || '' };
-  DB.user = { id:authUser.id, email:authUser.email, name:(authUser.email || 'utilizador').split('@')[0], role:roleForUI(membership.role), roleSource:membership.role, tenant_id:tenantId };
+  DB.tenantId = tenantId; DB.academicYearId = activeYear ? activeYear.id : null;
+  DB.anoLectivo = activeYear ? activeYear.name : '—'; DB.currencyCode = tenant.currency_code || 'AOA';
+  DB.escola = {nome:tenant.trade_name || tenant.legal_name || 'Instituição',nif:tenant.tax_number || '',endereco:tenant.country_code || ''};
+  DB.user = {id:authUser.id,email:authUser.email,name:(authUser.email || 'utilizador').split('@')[0],role:roleForUI(membership.role),roleSource:membership.role,tenant_id:tenantId};
   if (!DB.user.role) throw new Error('O perfil desta conta ainda não está associado a um módulo de acesso.');
-  DB.alunos = data.students.map(x => Object.assign({}, x, {nome:x.full_name, nif:x.tax_number || '', classe:'', turma:'', turno:'', encarregado:'', estado:x.status, propinasEmAtraso:0, media:0}));
-  DB.classesRaw = data.classes;
-  DB.turmas = data.classes.map(x => Object.assign({}, x, {nome:x.name, turno:x.shift || '', sala:'', capacidade:x.capacity || 0, ocupacao:0, director:''}));
-  DB.funcionarios = data.staff.map(x => Object.assign({}, x, {nome:x.full_name, funcao:x.job_title || '', telefone:x.phone || ''}));
-  DB.professores = data.staff.filter(x => /professor|teacher|docente/i.test(x.job_title || '')).map(x => Object.assign({}, x, {nome:x.full_name, disciplina:'', carga:0, telefone:x.phone || ''}));
-  DB.subjectsRaw = data.subjects;
-  DB.assessments = data.assessments;
-  DB.notas = data.grades.map(x => Object.assign({}, x, {alunoId:x.student_id, disciplina:'Avaliação', mac:x.score, npp:x.score, npt:x.score}));
-  DB.propinas = data.fee_accounts.map(x => Object.assign({}, x, {alunoId:x.student_id, mes:x.description, valor:Number(x.amount) || 0, estado:x.status === 'paid' ? 'Pago' : x.status === 'overdue' ? 'Em Atraso' : 'Pendente', dataPagamento:null, metodo:null}));
-  DB.facturas = data.school_financial_documents.map(x => Object.assign({}, x, {valor:Number(x.total) || 0, data:x.issue_date, estado:x.status, nif:x.customer_tax_number || ''}));
-  DB.sumarios = data.lesson_summaries.map(x => Object.assign({}, x, {turma:(DB.classesRaw.find(c => c.id === x.class_id) || {}).name || '', disciplina:(DB.subjectsRaw.find(c => c.id === x.subject_id) || {}).name || '', data:x.lesson_date, conteudo:x.topic}));
-  DB.faltas = data.attendance.map(x => Object.assign({}, x, {alunoId:x.student_id, data:x.attendance_date, justificada:x.status === 'excused'}));
-  DB.ocorrencias = data.student_incidents.map(x => Object.assign({}, x, {alunoId:x.student_id, tipo:x.category, data:x.occurrence_date}));
-  DB.logs = data.audit_logs.map(x => Object.assign({}, x, {data:x.created_at, user:x.actor_id || '', acao:x.action}));
-  DB.materiais = data.school_stock_products.map(x => Object.assign({}, x, {nome:x.name, stock:0, preco:Number(x.sale_price) || 0}));
-  DB.rotas = data.school_transport_routes.map(x => Object.assign({}, x, {nome:x.name, motorista:x.driver_name || '', alunos:0, autocarro:''}));
-  DB.preInscricoes = [];
-  DB.livros = [];
+  DB.alunos = data.students.map(x => Object.assign({},x,{nome:x.full_name,nif:x.tax_number || '',classe:'',turma:'',turno:'',encarregado:'',estado:x.status,propinasEmAtraso:0,media:0}));
+  DB.classesRaw = data.classes; DB.turmas = data.classes.map(x => Object.assign({},x,{nome:x.name,turno:x.shift || '',sala:'',capacidade:x.capacity || 0,ocupacao:0,director:''}));
+  DB.funcionarios = data.staff.map(x => Object.assign({},x,{nome:x.full_name,funcao:x.job_title || '',telefone:x.phone || ''}));
+  DB.professores = data.staff.filter(x => /professor|teacher|docente/i.test(x.job_title || '')).map(x => Object.assign({},x,{nome:x.full_name,disciplina:'',carga:0,telefone:x.phone || ''}));
+  DB.subjectsRaw = data.subjects; DB.assessments = data.assessments; DB.grades = data.grades;
+  const gradeMap = new Map();
+  data.grades.forEach(g => {
+    const assessment = data.assessments.find(a => a.id === g.assessment_id);
+    const title = String(assessment && assessment.title || '').toUpperCase();
+    const field = title.includes('NPP') ? 'npp' : title.includes('NPT') ? 'npt' : 'mac';
+    const note = gradeMap.get(g.student_id) || {alunoId:g.student_id,mac:0,npp:0,npt:0};
+    note[field] = Number(g.score) || 0; gradeMap.set(g.student_id,note);
+  });
+  DB.notas = Array.from(gradeMap.values());
+  DB.propinas = data.fee_accounts.map(x => Object.assign({},x,{alunoId:x.student_id,mes:x.description,valor:Number(x.amount) || 0,estado:x.status === 'paid' ? 'Pago' : x.status === 'overdue' ? 'Em Atraso' : 'Pendente',dataPagamento:null,metodo:null}));
+  DB.facturas = data.school_financial_documents.map(x => Object.assign({},x,{valor:Number(x.total) || 0,data:x.issue_date,estado:x.status,nif:x.customer_tax_number || ''}));
+  DB.sumarios = data.lesson_summaries.map(x => Object.assign({},x,{turma:(DB.classesRaw.find(c=>c.id===x.class_id)||{}).name || '',disciplina:(DB.subjectsRaw.find(c=>c.id===x.subject_id)||{}).name || '',data:x.lesson_date,conteudo:x.topic}));
+  DB.faltas = data.attendance.map(x => Object.assign({},x,{alunoId:x.student_id,data:x.attendance_date,justificada:x.status === 'excused'}));
+  DB.ocorrencias = data.student_incidents.map(x => Object.assign({},x,{alunoId:x.student_id,tipo:x.category,data:x.occurrence_date}));
+  DB.logs = data.audit_logs.map(x => Object.assign({},x,{data:x.created_at,user:x.actor_id || '',acao:x.action}));
+  DB.materiais = data.school_stock_products.map(x => Object.assign({},x,{nome:x.name,stock:0,preco:Number(x.sale_price) || 0}));
+  DB.rotas = data.school_transport_routes.map(x => Object.assign({},x,{nome:x.name,motorista:x.driver_name || '',alunos:0,autocarro:''}));
+  DB.preInscricoes = []; DB.livros = [];
 }
-
 async function enterApplication(authUser) {
   await loadSchoolData(authUser);
   $('#login-screen').classList.add('hidden');
