@@ -128,8 +128,8 @@ PAGES.dashboard = () => {
         <div class="card-value sm">${fmtKz(receitaArrec)} <span style="font-size:13px;color:#6b7280">/ ${fmtKz(receitaPrev/12)}</span></div>
         <div class="progress green" style="margin-top:10px"><div style="width:${(receitaPrev ? Math.min(100, receitaArrec / (receitaPrev/12) * 100) : 0)}%"></div></div>
         <div class="hint">Taxa de cobrança: ${(receitaPrev ? Math.round(receitaArrec/(receitaPrev/12)*100) : 0)}%</div>
-        <div class="stat-row"><span>Entradas de caixa hoje</span><strong>${fmtKz(32500)}</strong></div>
-        <div class="stat-row"><span>Propinas em atraso</span><strong style="color:var(--danger)">${fmtKz(90000)}</strong></div>
+        <div class="stat-row"><span>Entradas de caixa hoje</span><strong>${fmtKz(0)}</strong></div>
+        <div class="stat-row"><span>Propinas em atraso</span><strong style="color:var(--danger)">${fmtKz(DB.propinas.filter(p => p.estado === 'Em Atraso').reduce((sum,p) => sum + (Number(p.valor) || 0), 0))}</strong></div>
       </div>
 
       <div class="card">
@@ -446,25 +446,11 @@ PAGES.professores = () => {
    MÓDULO 7 — HORÁRIOS
    ============================================================ */
 PAGES.horarios = () => {
-  const dias = ['Segunda','Terça','Quarta','Quinta','Sexta'];
-  const tempos = ['07:30–08:20','08:20–09:10','09:10–10:00','10:20–11:10','11:10–12:00'];
-  const disciplinas = ['Matemática','Português','Física','Biologia','História','Química','Inglês','Ed. Física'];
   $('#content').innerHTML = `
-    <div class="toolbar">
-      <span>Grelha de Horários — Turma 10ª A</span>
-      <button class="btn primary" onclick="toast('Nova grelha criada')">+ Novo Horário</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Hora</th>${dias.map(d => `<th>${d}</th>`).join('')}</tr></thead>
-        <tbody>
-          ${tempos.map((t, i) => `
-            <tr><td><strong>${t}</strong></td>
-              ${dias.map((_, j) => `<td>${disciplinas[(i + j) % disciplinas.length]}</td>`).join('')}
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
+    <div class="card">
+      <div class="card-title">Horários lectivos</div>
+      <p>Não existem horários carregados para esta instituição.</p>
+      <p class="hint">A grelha de horários será activada depois de concluir a ligação do módulo à tabela timetable_entries.</p>
     </div>
   `;
 };
@@ -785,9 +771,9 @@ PAGES.tesouraria = () => {
   const totalPago = DB.propinas.filter(p => p.estado === 'Pago').reduce((s, p) => s + p.valor, 0);
   $('#content').innerHTML = `
     <div class="grid grid-3">
-      ${kpi('Caixa (abertura)', fmtKz(50000), '08:00', 'icon-blue', '🏦', 'up')}
+      ${kpi('Caixa (sessão)', fmtKz(0), 'Sem sessão activa', 'icon-blue', '🏦', 'up')}
       ${kpi('Entradas hoje', fmtKz(totalPago), 'Propinas + taxas', 'icon-green', '⬆️', 'up')}
-      ${kpi('Saídas / Despesas', fmtKz(18500), 'Combustível + material', 'icon-orange', '⬇️', 'down')}
+      ${kpi('Saídas / Despesas', fmtKz(0), 'Sem despesas carregadas', 'icon-orange', '⬇️', 'down')}
     </div>
     <div class="grid grid-2" style="margin-top:16px">
       <div class="card">
