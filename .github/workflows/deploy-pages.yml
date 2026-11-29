@@ -32,5 +32,5 @@ jobs:
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: bdee5b7062883657a07bf88e0f229ce7
           command: pages deploy dist --project-name=kanawasoft-school-pro --branch=${{ inputs.target == 'production' && 'main' || 'preview' }}
