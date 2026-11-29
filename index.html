@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanawasoft School — Sistema de Gestão Escolar</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-mark">K</div>
+        <h1>Kanawasoft <span>School</span></h1>
+        <p>Sistema de Gestão Escolar SaaS · Angola</p>
+      </div>
+      <form id="login-form">
+        <label>Perfil
+          <select id="login-role">
+            <option value="admin">Direcção Geral</option>
+            <option value="secretaria">Secretaria</option>
+            <option value="tesouraria">Tesouraria</option>
+            <option value="professor">Professor</option>
+            <option value="encarregado">Encarregado</option>
+          </select>
+        </label>
+        <label>Utilizador
+          <input type="text" id="login-user" value="admin@kanawasoft.ao" required>
+        </label>
+        <label>Palavra-passe
+          <input type="password" id="login-pass" value="123456" required>
+        </label>
+        <button type="submit" class="btn-primary">Entrar no Sistema</button>
+      </form>
+      <div class="login-footer">© 2026 Kanawasoft · Conformidade AGT · MED</div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="app hidden">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-mark small">K</div>
+        <div>
+          <strong>Kanawasoft</strong>
+          <small>School</small>
+        </div>
+      </div>
+      <nav id="main-nav" class="nav"></nav>
+      <div class="sidebar-footer">
+        <div class="user-badge">
+          <div class="avatar" id="user-avatar">A</div>
+          <div>
+            <span id="user-name">Admin</span>
+            <small id="user-role">Direcção Geral</small>
+          </div>
+        </div>
+        <button class="btn-logout" id="btn-logout">Terminar Sessão</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">Dashboard</h2>
+          <p id="page-subtitle">Visão executiva da instituição</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge-year">Ano Lectivo 2025/2026</span>
+          <button class="icon-btn" id="btn-notif">🔔 <span class="dot"></span></button>
+        </div>
+      </header>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Título</h3>
+        <button id="modal-close" class="icon-btn">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1158 @@
+/* ============================================================
+   KANAWASOFT SCHOOL — Sistema de Gestão Escolar SaaS
+   Todos os módulos num único ficheiro app.js
+   ============================================================ */
+
+/* ---------- ESTADO GLOBAL (simulação de BD) ---------- */
+const DB = {
+  escola: { nome: 'Complexo Escolar Kanawasoft', nif: '5417601234', endereco: 'Luanda, Angola' },
+  user: null,
+  anoLectivo: '2025/2026',
+
+  alunos: [
+    { id: 1, nome: 'Ana Manuel Domingos', classe: '10ª', turma: 'A', turno: 'Manhã', encarregado: 'Manuel Domingos', nif: '004123456LA041', estado: 'Activo', propinasEmAtraso: 0, media: 15.4 },
+    { id: 2, nome: 'Bruno Silva Neto', classe: '10ª', turma: 'A', turno: 'Manhã', encarregado: 'Joana Silva', nif: '005987654LA032', estado: 'Activo', propinasEmAtraso: 2, media: 11.2 },
+    { id: 3, nome: 'Carla José Kiala', classe: '11ª', turma: 'B', turno: 'Tarde', encarregado: 'José Kiala', nif: '003456123LA019', estado: 'Activo', propinasEmAtraso: 0, media: 17.8 },
+    { id: 4, nome: 'David Mateus', classe: '9ª', turma: 'C', turno: 'Manhã', encarregado: 'Marta Mateus', nif: '002111222LA077', estado: 'Activo', propinasEmAtraso: 1, media: 13.0 },
+    { id: 5, nome: 'Eva Cristina Lopes', classe: '12ª', turma: 'A', turno: 'Noite', encarregado: 'Paulo Lopes', nif: '001999888LA011', estado: 'Activo', propinasEmAtraso: 0, media: 16.5 },
+    { id: 6, nome: 'Fábio André Pinto', classe: '10ª', turma: 'B', turno: 'Tarde', encarregado: 'Rita Pinto', nif: '006333444LA088', estado: 'Suspenso', propinasEmAtraso: 3, media: 9.8 },
+  ],
+
+  professores: [
+    { id: 1, nome: 'Prof. Alberto Cabral', disciplina: 'Matemática', carga: 22, telefone: '923000111' },
+    { id: 2, nome: 'Profª. Beatriz Ngola', disciplina: 'Português', carga: 20, telefone: '923000222' },
+    { id: 3, nome: 'Prof. Carlos Muanza', disciplina: 'Física', carga: 18, telefone: '923000333' },
+    { id: 4, nome: 'Profª. Dulce Kambanda', disciplina: 'Biologia', carga: 16, telefone: '923000444' },
+  ],
+
+  turmas: [
+    { id: 1, nome: '10ª A', turno: 'Manhã', sala: 'Sala 12', capacidade: 40, ocupacao: 38, director: 'Prof. Alberto Cabral' },
+    { id: 2, nome: '10ª B', turno: 'Tarde', sala: 'Sala 08', capacidade: 40, ocupacao: 35, director: 'Profª. Beatriz Ngola' },
+    { id: 3, nome: '11ª B', turno: 'Tarde', sala: 'Sala 15', capacidade: 38, ocupacao: 33, director: 'Prof. Carlos Muanza' },
+    { id: 4, nome: '12ª A', turno: 'Noite', sala: 'Sala 21', capacidade: 36, ocupacao: 30, director: 'Profª. Dulce Kambanda' },
+  ],
+
+  notas: [
+    { alunoId: 1, disciplina: 'Matemática', mac: 14, npp: 16, npt: 15 },
+    { alunoId: 1, disciplina: 'Português', mac: 15, npp: 14, npt: 17 },
+    { alunoId: 2, disciplina: 'Matemática', mac: 10, npp: 11, npt: 12 },
+    { alunoId: 3, disciplina: 'Matemática', mac: 18, npp: 17, npt: 18 },
+  ],
+
+  propinas: [
+    { id: 1, alunoId: 1, mes: 'Fevereiro', valor: 45000, estado: 'Pago', dataPagamento: '2026-02-05', metodo: 'Multicaxa' },
+    { id: 2, alunoId: 2, mes: 'Fevereiro', valor: 45000, estado: 'Em Atraso', dataPagamento: null, metodo: null },
+    { id: 3, alunoId: 3, mes: 'Fevereiro', valor: 50000, estado: 'Pago', dataPagamento: '2026-02-08', metodo: 'Transferência' },
+    { id: 4, alunoId: 4, mes: 'Fevereiro', valor: 40000, estado: 'Pendente', dataPagamento: null, metodo: null },
+    { id: 5, alunoId: 5, mes: 'Fevereiro', valor: 55000, estado: 'Pago', dataPagamento: '2026-02-03', metodo: 'Numerário' },
+  ],
+
+  facturas: [
+    { id: 'FT 2026/001', alunoId: 1, valor: 45000, data: '2026-02-05', estado: 'Emitida', nif: '004123456LA041' },
+    { id: 'FT 2026/002', alunoId: 3, valor: 50000, data: '2026-02-08', estado: 'Emitida', nif: '003456123LA019' },
+    { id: 'FT 2026/003', alunoId: 5, valor: 55000, data: '2026-02-03', estado: 'Emitida', nif: '001999888LA011' },
+  ],
+
+  preInscricoes: [
+    { id: 1, nome: 'Gabriel Simão', classe: '7ª', estado: 'Aguarda teste', data: '2026-01-15' },
+    { id: 2, nome: 'Helena Faria', classe: '10ª', estado: 'Admitido', data: '2026-01-20' },
+    { id: 3, nome: 'Ivo Bento', classe: '7ª', estado: 'Em análise', data: '2026-01-22' },
+  ],
+
+  sumarios: [
+    { id: 1, turma: '10ª A', disciplina: 'Matemática', data: '2026-02-10', conteudo: 'Funções quadráticas — introdução' },
+    { id: 2, turma: '10ª A', disciplina: 'Português', data: '2026-02-10', conteudo: 'Análise do conto "A Menina Sem Palavras"' },
+  ],
+
+  faltas: [
+    { alunoId: 2, data: '2026-02-11', disciplina: 'Matemática', justificada: false },
+    { alunoId: 4, data: '2026-02-10', disciplina: 'Português', justificada: true },
+  ],
+
+  ocorrencias: [
+    { id: 1, alunoId: 6, tipo: 'Advertência', descricao: 'Falta de respeito ao professor', data: '2026-02-09' },
+    { id: 2, alunoId: 1, tipo: 'Elogio', descricao: 'Melhor aluna do trimestre', data: '2026-02-01' },
+  ],
+
+  funcionarios: [
+    { id: 1, nome: 'Alberto Cabral', funcao: 'Professor', salario: 180000, irt: 12000, inss: 5400 },
+    { id: 2, nome: 'Beatriz Ngola', funcao: 'Professora', salario: 175000, irt: 11000, inss: 5250 },
+    { id: 3, nome: 'Mário Santos', funcao: 'Secretário', salario: 120000, irt: 7000, inss: 3600 },
+    { id: 4, nome: 'Lucia Ferreira', funcao: 'Tesoureira', salario: 130000, irt: 8000, inss: 3900 },
+  ],
+
+  materiais: [
+    { id: 1, nome: 'Uniforme Completo', stock: 45, preco: 12000 },
+    { id: 2, nome: 'Bata Escolar', stock: 60, preco: 8000 },
+    { id: 3, nome: 'Caderno A4 (100 fls)', stock: 120, preco: 1500 },
+    { id: 4, nome: 'Kit Lápis + Borracha', stock: 90, preco: 2500 },
+  ],
+
+  livros: [
+    { id: 1, titulo: 'Matemática 10ª Classe', autor: 'MED', disponiveis: 12, total: 20 },
+    { id: 2, titulo: 'Português 10ª Classe', autor: 'MED', disponiveis: 8, total: 15 },
+    { id: 3, titulo: 'Física 11ª Classe', autor: 'MED', disponiveis: 5, total: 10 },
+  ],
+
+  rotas: [
+    { id: 1, nome: 'Rota A — Cazenga', motorista: 'Sr. Kiala', alunos: 18, autocarro: 'LD-45-12-KA' },
+    { id: 2, nome: 'Rota B — Viana', motorista: 'Sr. Neto', alunos: 22, autocarro: 'LD-78-23-KB' },
+  ],
+
+  logs: [
+    { data: '2026-02-11 09:12', user: 'admin', acao: 'Alteração de nota — Ana Manuel (Matemática)' },
+    { data: '2026-02-11 08:45', user: 'tesouraria', acao: 'Recibo emitido FT 2026/003' },
+    { data: '2026-02-10 16:30', user: 'secretaria', acao: 'Nova pré-inscrição — Ivo Bento' },
+  ],
+};
+
+/* ---------- UTILITÁRIOS ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const fmtKz = (v) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(v || 0).replace('AOA', 'Kz');
+const toast = (msg, type = '') => {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  t.classList.remove('hidden');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.add('hidden'), 2800);
+};
+const openModal = (title, html) => {
+  $('#modal-title').textContent = title;
+  $('#modal-body').innerHTML = html;
+  $('#modal').classList.remove('hidden');
+};
+const closeModal = () => $('#modal').classList.add('hidden');
+const alunoById = (id) => DB.alunos.find(a => a.id === id);
+
+/* ---------- NAVEGAÇÃO ---------- */
+const NAV = [
+  { group: 'Principal' },
+  { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+  { group: 'Secretaria' },
+  { id: 'preinscricoes', label: 'Pré-inscrições', icon: '📝' },
+  { id: 'alunos', label: 'Alunos', icon: '👨‍🎓' },
+  { id: 'encarregados', label: 'Encarregados', icon: '👪' },
+  { group: 'Académico' },
+  { id: 'turmas', label: 'Turmas', icon: '🏫' },
+  { id: 'professores', label: 'Professores', icon: '👨‍🏫' },
+  { id: 'horarios', label: 'Horários', icon: '🕒' },
+  { group: 'Pedagógico' },
+  { id: 'notas', label: 'Lançamento de Notas', icon: '✍️' },
+  { id: 'pautas', label: 'Pautas & Boletins', icon: '📄' },
+  { id: 'assiduidade', label: 'Assiduidade', icon: '✅' },
+  { id: 'sumarios', label: 'Sumários', icon: '📚' },
+  { id: 'ocorrencias', label: 'Ocorrências', icon: '⚠️' },
+  { group: 'Financeiro' },
+  { id: 'propinas', label: 'Propinas', icon: '💳' },
+  { id: 'tesouraria', label: 'Tesouraria & Caixa', icon: '🏦' },
+  { id: 'facturacao', label: 'Facturação AGT', icon: '🧾' },
+  { id: 'bolsas', label: 'Bolsas & Descontos', icon: '🎁' },
+  { group: 'Portal' },
+  { id: 'portal', label: 'Portal do Encarregado', icon: '📱' },
+  { group: 'RH' },
+  { id: 'funcionarios', label: 'Funcionários', icon: '👥' },
+  { id: 'salarios', label: 'Salários & IRT', icon: '💰' },
+  { group: 'Serviços' },
+  { id: 'loja', label: 'Loja & Stock', icon: '🛒' },
+  { id: 'biblioteca', label: 'Biblioteca', icon: '📖' },
+  { id: 'transporte', label: 'Transporte', icon: '🚌' },
+  { group: 'Administração' },
+  { id: 'config', label: 'Configurações', icon: '⚙️' },
+  { id: 'logs', label: 'Auditoria & Logs', icon: '🔍' },
+  { id: 'saas', label: 'Painel SaaS', icon: '☁️' },
+];
+
+const PERMISSOES = {
+  admin: NAV.filter(n => n.id).map(n => n.id),
+  secretaria: ['dashboard','preinscricoes','alunos','encarregados','turmas','config'],
+  tesouraria: ['dashboard','propinas','tesouraria','facturacao','bolsas','logs'],
+  professor: ['dashboard','turmas','notas','pautas','assiduidade','sumarios','ocorrencias'],
+  encarregado: ['dashboard','portal'],
+};
+
+function renderNav() {
+  const perms = PERMISSOES[DB.user.role] || [];
+  $('#main-nav').innerHTML = NAV.map(item => {
+    if (item.group) return `<div class="nav-group-title">${item.group}</div>`;
+    if (!perms.includes(item.id)) return '';
+    return `<div class="nav-item" data-page="${item.id}"><span class="ico">${item.icon}</span> ${item.label}</div>`;
+  }).join('');
+  $$('.nav-item').forEach(el => el.addEventListener('click', () => navigate(el.dataset.page)));
+}
+
+/* ---------- ROUTER ---------- */
+const PAGES = {}; // preenchido após definição de cada módulo
+
+let currentPage = 'dashboard';
+function navigate(page) {
+  if (!PAGES[page]) return;
+  currentPage = page;
+  $$('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+  const meta = NAV.find(n => n.id === page);
+  $('#page-title').textContent = meta.label;
+  $('#page-subtitle').textContent = meta.subtitle || '';
+  PAGES[page]();
+}
+
+/* ============================================================
+   MÓDULO 1 — DASHBOARD
+   ============================================================ */
+PAGES.dashboard = () => {
+  const alunosActivos = DB.alunos.filter(a => a.estado === 'Activo').length;
+  const receitaPrev = DB.propinas.reduce((s, p) => s + p.valor, 0) * 12;
+  const receitaArrec = DB.propinas.filter(p => p.estado === 'Pago').reduce((s, p) => s + p.valor, 0);
+  const inadimpl = DB.alunos.filter(a => a.propinasEmAtraso > 0).length;
+  const media = (DB.alunos.reduce((s, a) => s + a.media, 0) / DB.alunos.length).toFixed(1);
+  const totalTurmas = DB.turmas.length;
+  const ocupacao = Math.round(DB.turmas.reduce((s, t) => s + t.ocupacao, 0) / DB.turmas.reduce((s, t) => s + t.capacidade, 0) * 100);
+
+  $('#content').innerHTML = `
+    <div class="grid grid-4">
+      ${kpi('Alunos Activos', alunosActivos, '+12 vs 2024/25', 'icon-blue', '👨‍🎓', 'up')}
+      ${kpi('Receita Arrecadada', fmtKz(receitaArrec), 'Este mês', 'icon-green', '💵', 'up')}
+      ${kpi('Inadimplentes', inadimpl, 'Alunos com atraso', 'icon-red', '⚠️', 'down')}
+      ${kpi('Média Geral', media, 'Escala 0–20', 'icon-purple', '📈', 'up')}
+    </div>
+
+    <div class="grid grid-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title">Receita Prevista vs Arrecadada (mensal)</div>
+        <div class="card-value sm">${fmtKz(receitaArrec)} <span style="font-size:13px;color:#6b7280">/ ${fmtKz(receitaPrev/12)}</span></div>
+        <div class="progress green" style="margin-top:10px"><div style="width:${Math.min(100, receitaArrec / (receitaPrev/12) * 100)}%"></div></div>
+        <div class="hint">Taxa de cobrança: ${Math.round(receitaArrec/(receitaPrev/12)*100)}%</div>
+        <div class="stat-row"><span>Entradas de caixa hoje</span><strong>${fmtKz(32500)}</strong></div>
+        <div class="stat-row"><span>Propinas em atraso</span><strong style="color:var(--danger)">${fmtKz(90000)}</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Ocupação de Turmas</div>
+        <div class="card-value sm">${ocupacao}%</div>
+        <div class="progress orange" style="margin-top:10px"><div style="width:${ocupacao}%"></div></div>
+        <div style="margin-top:12px">
+          ${DB.turmas.map(t => `
+            <div class="stat-row"><span>${t.nome} — ${t.turno}</span><strong>${t.ocupacao}/${t.capacidade}</strong></div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Agenda & Alertas <div class="line"></div></div>
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="card-title">📅 Próximos eventos</div>
+        <div class="stat-row"><span>Conselho de notas</span><strong>15 Fev</strong></div>
+        <div class="stat-row"><span>Limite pagamento propinas</span><strong>10 Fev</strong></div>
+        <div class="stat-row"><span>Reunião de pais (10ª A)</span><strong>18 Fev</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🎂 Aniversariantes do dia</div>
+        <div class="stat-row"><span>Carla José Kiala (11ª B)</span><strong>🎉</strong></div>
+        <div class="stat-row"><span>David Mateus (9ª C)</span><strong>🎉</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🚨 Alertas pedagógicos</div>
+        <div class="stat-row"><span>Alunos com excesso de faltas</span><strong style="color:var(--danger)">3</strong></div>
+        <div class="stat-row"><span>Médias abaixo de 10</span><strong style="color:var(--danger)">1</strong></div>
+        <div class="stat-row"><span>Pautas pendentes</span><strong>2</strong></div>
+      </div>
+    </div>
+  `;
+};
+
+function kpi(title, value, sub, iconClass, icon, trend) {
+  return `
+    <div class="card kpi">
+      <div>
+        <div class="card-title">${title}</div>
+        <div class="card-value">${value}</div>
+        <div class="card-trend ${trend === 'up' ? 'trend-up' : 'trend-down'}">${sub}</div>
+      </div>
+      <div class="kpi-icon ${iconClass}">${icon}</div>
+    </div>`;
+}
+
+/* ============================================================
+   MÓDULO 2 — PRÉ-INSCRIÇÕES
+   ============================================================ */
+PAGES.preinscricoes = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <input type="search" id="search-pi" placeholder="🔍 Pesquisar candidato...">
+      <button class="btn primary" onclick="novaPreInscricao()">+ Nova Pré-inscrição</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Candidato</th><th>Classe</th><th>Data</th><th>Estado</th><th>Acções</th></tr></thead>
+        <tbody>
+          ${DB.preInscricoes.map(p => `
+            <tr>
+              <td>${p.id}</td>
+              <td>${p.nome}</td>
+              <td>${p.classe}</td>
+              <td>${p.data}</td>
+              <td><span class="tag ${p.estado === 'Admitido' ? 'tag-success' : p.estado === 'Em análise' ? 'tag-warning' : 'tag-info'}">${p.estado}</span></td>
+              <td>
+                <button class="btn sm" onclick="alterarEstadoPI(${p.id})">Alterar Estado</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  $('#search-pi').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    $$('tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none');
+  });
+};
+
+window.novaPreInscricao = () => {
+  openModal('Nova Pré-inscrição', `
+    <div class="form-grid">
+      <label>Nome completo<input id="pi-nome"></label>
+      <label>Classe pretendida
+        <select id="pi-classe">
+          <option>7ª</option><option>8ª</option><option>9ª</option><option>10ª</option><option>11ª</option><option>12ª</option>
+        </select>
+      </label>
+      <label>Encarregado<input id="pi-enc"></label>
+      <label>Telefone<input id="pi-tel"></label>
+    </div>
+    <div style="margin-top:16px;text-align:right">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="guardarPI()">Guardar</button>
+    </div>
+  `);
+};
+window.guardarPI = () => {
+  const nome = $('#pi-nome').value.trim();
+  if (!nome) return toast('Indique o nome do candidato', 'danger');
+  DB.preInscricoes.push({
+    id: DB.preInscricoes.length + 1,
+    nome, classe: $('#pi-classe').value,
+    estado: 'Em análise',
+    data: new Date().toISOString().slice(0, 10)
+  });
+  closeModal(); toast('Pré-inscrição registada com sucesso', 'success'); PAGES.preinscricoes();
+};
+window.alterarEstadoPI = (id) => {
+  const p = DB.preInscricoes.find(x => x.id === id);
+  const estados = ['Em análise', 'Aguarda teste', 'Admitido', 'Rejeitado'];
+  const next = estados[(estados.indexOf(p.estado) + 1) % estados.length];
+  p.estado = next;
+  toast(`Estado alterado para: ${next}`, 'success');
+  PAGES.preinscricoes();
+};
+
+/* ============================================================
+   MÓDULO 3 — ALUNOS
+   ============================================================ */
+PAGES.alunos = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <input type="search" id="search-al" placeholder="🔍 Pesquisar aluno...">
+      <div>
+        <button class="btn" onclick="matricularAluno()">+ Matricular Aluno</button>
+        <button class="btn" onclick="gerarContrato()">📄 Contrato</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Nome</th><th>Classe/Turma</th><th>Turno</th><th>Encarregado</th><th>NIF</th><th>Média</th><th>Estado</th><th>Acções</th></tr></thead>
+        <tbody>
+          ${DB.alunos.map(a => `
+            <tr>
+              <td>${a.id}</td>
+              <td>${a.nome}</td>
+              <td>${a.classe} ${a.turma}</td>
+              <td>${a.turno}</td>
+              <td>${a.encarregado}</td>
+              <td>${a.nif}</td>
+              <td>${a.media.toFixed(1)}</td>
+              <td><span class="tag ${a.estado === 'Activo' ? 'tag-success' : a.estado === 'Suspenso' ? 'tag-danger' : 'tag-muted'}">${a.estado}</span></td>
+              <td><button class="btn sm" onclick="verAluno(${a.id})">Perfil</button></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  $('#search-al').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    $$('tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none');
+  });
+};
+
+window.verAluno = (id) => {
+  const a = alunoById(id);
+  const notas = DB.notas.filter(n => n.alunoId === id);
+  const propinas = DB.propinas.filter(p => p.alunoId === id);
+  openModal(`Perfil — ${a.nome}`, `
+    <div class="stat-row"><span>Classe/Turma</span><strong>${a.classe} ${a.turma}</strong></div>
+    <div class="stat-row"><span>Turno</span><strong>${a.turno}</strong></div>
+    <div class="stat-row"><span>Encarregado</span><strong>${a.encarregado}</strong></div>
+    <div class="stat-row"><span>NIF</span><strong>${a.nif}</strong></div>
+    <div class="stat-row"><span>Média Geral</span><strong>${a.media.toFixed(1)}</strong></div>
+    <div class="stat-row"><span>Propinas em atraso</span><strong style="color:${a.propinasEmAtraso?'var(--danger)':'var(--success)'}">${a.propinasEmAtraso}</strong></div>
+
+    <div class="section-title">Notas</div>
+    ${notas.length ? notas.map(n => `
+      <div class="stat-row"><span>${n.disciplina}</span><strong>MAC ${n.mac} · NPP ${n.npp} · NPT ${n.npt} → MT ${((n.mac + n.npp + n.npt)/3).toFixed(1)}</strong></div>
+    `).join('') : '<div class="hint">Sem notas lançadas.</div>'}
+
+    <div class="section-title">Propinas</div>
+    ${propinas.length ? propinas.map(p => `
+      <div class="stat-row"><span>${p.mes}</span><strong>${fmtKz(p.valor)} · ${p.estado}</strong></div>
+    `).join('') : '<div class="hint">Sem propinas registadas.</div>'}
+  `);
+};
+
+window.matricularAluno = () => {
+  openModal('Matricular Novo Aluno', `
+    <div class="form-grid">
+      <label>Nome completo<input id="al-nome"></label>
+      <label>Classe
+        <select id="al-classe">${['7ª','8ª','9ª','10ª','11ª','12ª'].map(c => `<option>${c}</option>`).join('')}</select>
+      </label>
+      <label>Turma
+        <select id="al-turma">${['A','B','C'].map(c => `<option>${c}</option>`).join('')}</select>
+      </label>
+      <label>Turno
+        <select id="al-turno"><option>Manhã</option><option>Tarde</option><option>Noite</option></select>
+      </label>
+      <label>Encarregado<input id="al-enc"></label>
+      <label>NIF do encarregado<input id="al-nif"></label>
+    </div>
+    <div style="margin-top:16px;text-align:right">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="guardarAluno()">Matricular</button>
+    </div>
+  `);
+};
+window.guardarAluno = () => {
+  const nome = $('#al-nome').value.trim();
+  if (!nome) return toast('Nome obrigatório', 'danger');
+  DB.alunos.push({
+    id: DB.alunos.length + 1, nome,
+    classe: $('#al-classe').value, turma: $('#al-turma').value,
+    turno: $('#al-turno').value, encarregado: $('#al-enc').value,
+    nif: $('#al-nif').value, estado: 'Activo', propinasEmAtraso: 0, media: 0
+  });
+  closeModal(); toast('Aluno matriculado com sucesso', 'success'); PAGES.alunos();
+};
+
+window.gerarContrato = () => toast('Contrato PDF gerado (simulação)', 'success');
+
+/* ============================================================
+   MÓDULO 4 — ENCARREGADOS
+   ============================================================ */
+PAGES.encarregados = () => {
+  const encs = [...new Set(DB.alunos.map(a => a.encarregado))];
+  $('#content').innerHTML = `
+    <div class="section-title">Encarregados de Educação <div class="line"></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Encarregado</th><th>NIF</th><th>Educandos</th><th>Acções</th></tr></thead>
+        <tbody>
+          ${encs.map(e => {
+            const filhos = DB.alunos.filter(a => a.encarregado === e);
+            return `<tr>
+              <td>${e}</td>
+              <td>${filhos[0].nif}</td>
+              <td>${filhos.map(f => `${f.nome} (${f.classe} ${f.turma})`).join('<br>')}</td>
+              <td><button class="btn sm" onclick="toast('Contacto: (simulação)', 'success')">Contactar</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 5 — TURMAS
+   ============================================================ */
+PAGES.turmas = () => {
+  $('#content').innerHTML = `
+    <div class="grid grid-2">
+      ${DB.turmas.map(t => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="card-value sm">${t.nome}</div>
+              <div class="hint">${t.turno} · ${t.sala}</div>
+            </div>
+            <span class="tag tag-info">${t.ocupacao}/${t.capacidade}</span>
+          </div>
+          <div class="progress" style="margin-top:12px"><div style="width:${t.ocupacao/t.capacidade*100}%"></div></div>
+          <div class="stat-row" style="margin-top:12px"><span>Director de Turma</span><strong>${t.director}</strong></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 6 — PROFESSORES
+   ============================================================ */
+PAGES.professores = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>Corpo docente — ${DB.professores.length} professores</span>
+      <button class="btn primary" onclick="toast('Formulário de cadastro (simulação)')">+ Novo Professor</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Disciplina</th><th>Carga Semanal</th><th>Telefone</th><th>Acções</th></tr></thead>
+        <tbody>
+          ${DB.professores.map(p => `
+            <tr><td>${p.nome}</td><td>${p.disciplina}</td><td>${p.carga}h</td><td>${p.telefone}</td>
+              <td><button class="btn sm" onclick="toast('Perfil do professor')">Ver Perfil</button></td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 7 — HORÁRIOS
+   ============================================================ */
+PAGES.horarios = () => {
+  const dias = ['Segunda','Terça','Quarta','Quinta','Sexta'];
+  const tempos = ['07:30–08:20','08:20–09:10','09:10–10:00','10:20–11:10','11:10–12:00'];
+  const disciplinas = ['Matemática','Português','Física','Biologia','História','Química','Inglês','Ed. Física'];
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <span>Grelha de Horários — Turma 10ª A</span>
+      <button class="btn primary" onclick="toast('Nova grelha criada')">+ Novo Horário</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Hora</th>${dias.map(d => `<th>${d}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${tempos.map((t, i) => `
+            <tr><td><strong>${t}</strong></td>
+              ${dias.map((_, j) => `<td>${disciplinas[(i + j) % disciplinas.length]}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 8 — LANÇAMENTO DE NOTAS
+   ============================================================ */
+PAGES.notas = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <div style="display:flex;gap:10px">
+        <select id="nt-turma">${DB.turmas.map(t => `<option>${t.nome}</option>`).join('')}</select>
+        <select id="nt-disc">${DB.professores.map(p => `<option>${p.disciplina}</option>`).join('')}</select>
+      </div>
+      <button class="btn success" onclick="toast('Notas submetidas para validação', 'success')">✔ Submeter Notas</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aluno</th><th>MAC</th><th>NPP</th><th>NPT</th><th>Média Trimestral</th><th>Acção</th></tr></thead>
+        <tbody>
+          ${DB.alunos.filter(a => a.estado === 'Activo').map(a => {
+            const n = DB.notas.find(x => x.alunoId === a.id);
+            const mt = n ? ((n.mac + n.npp + n.npt) / 3).toFixed(1) : '—';
+            return `<tr>
+              <td>${a.nome}</td>
+              <td><input class="form-grid" style="width:60px;padding:4px 6px;margin:0" value="${n?.mac ?? ''}" data-a="${a.id}" data-f="mac"></td>
+              <td><input style="width:60px;padding:4px 6px;margin:0" value="${n?.npp ?? ''}" data-a="${a.id}" data-f="npp"></td>
+              <td><input style="width:60px;padding:4px 6px;margin:0" value="${n?.npt ?? ''}" data-a="${a.id}" data-f="npt"></td>
+              <td><strong>${mt}</strong></td>
+              <td><button class="btn sm" onclick="guardarNota(${a.id})">Guardar</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:10px">Fórmula MED: Média = (MAC + NPP + NPT) / 3</div>
+  `;
+};
+window.guardarNota = (alunoId) => {
+  const inputs = $$(`input[data-a="${alunoId}"]`);
+  const vals = {};
+  inputs.forEach(i => vals[i.dataset.f] = parseFloat(i.value) || 0);
+  let n = DB.notas.find(x => x.alunoId === alunoId);
+  if (!n) { n = { alunoId, disciplina: 'Matemática', ...vals }; DB.notas.push(n); }
+  else Object.assign(n, vals);
+  DB.logs.unshift({ data: new Date().toISOString().slice(0,16).replace('T',' '), user: DB.user.role, acao: `Nota alterada — aluno ${alunoId}` });
+  toast('Nota guardada', 'success');
+  PAGES.notas();
+};
+
+/* ============================================================
+   MÓDULO 9 — PAUTAS
+   ============================================================ */
+PAGES.pautas = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <div style="display:flex;gap:10px">
+        <select><option>10ª A</option><option>10ª B</option><option>11ª B</option></select>
+        <select><option>1º Trimestre</option><option>2º Trimestre</option><option>3º Trimestre</option></select>
+      </div>
+      <button class="btn primary" onclick="toast('PDF da pauta gerado', 'success')">📄 Exportar Pauta PDF</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aluno</th><th>Matemática</th><th>Português</th><th>Física</th><th>Média</th><th>Resultado</th></tr></thead>
+        <tbody>
+          ${DB.alunos.filter(a => a.estado === 'Activo').map(a => {
+            const m = DB.notas.find(n => n.alunoId === a.id && n.disciplina === 'Matemática');
+            const p = DB.notas.find(n => n.alunoId === a.id && n.disciplina === 'Português');
+            const mtM = m ? ((m.mac+m.npp+m.npt)/3) : null;
+            const mtP = p ? ((p.mac+p.npp+p.npt)/3) : null;
+            const media = (mtM !== null && mtP !== null) ? ((mtM+mtP)/2).toFixed(1) : a.media.toFixed(1);
+            const passou = parseFloat(media) >= 10;
+            return `<tr>
+              <td>${a.nome}</td>
+              <td>${mtM !== null ? mtM.toFixed(1) : '—'}</td>
+              <td>${mtP !== null ? mtP.toFixed(1) : '—'}</td>
+              <td>—</td>
+              <td><strong>${media}</strong></td>
+              <td><span class="tag ${passou ? 'tag-success' : 'tag-danger'}">${passou ? 'Aprovado' : 'Reprovado'}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:10px">Termo de frequência e boletim individual disponíveis por aluno.</div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 10 — ASSIDUIDADE
+   ============================================================ */
+PAGES.assiduidade = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <span>Chamada Digital — ${new Date().toLocaleDateString('pt-AO')}</span>
+      <button class="btn success" onclick="toast('Chamada submetida. SMS enviados aos encarregados das faltas.', 'success')">✔ Encerrar Chamada</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aluno</th><th>Presente</th><th>Falta</th><th>Justificada</th></tr></thead>
+        <tbody>
+          ${DB.alunos.filter(a => a.estado === 'Activo').map(a => `
+            <tr>
+              <td>${a.nome}</td>
+              <td><input type="radio" name="pres-${a.id}" checked></td>
+              <td><input type="radio" name="pres-${a.id}"></td>
+              <td><input type="radio" name="pres-${a.id}"></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="section-title">Faltas registadas recentemente <div class="line"></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aluno</th><th>Data</th><th>Disciplina</th><th>Estado</th></tr></thead>
+        <tbody>
+          ${DB.faltas.map(f => {
+            const a = alunoById(f.alunoId);
+            return `<tr><td>${a?.nome}</td><td>${f.data}</td><td>${f.disciplina}</td>
+              <td><span class="tag ${f.justificada?'tag-warning':'tag-danger'}">${f.justificada?'Justificada':'Injustificada'}</span></td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 11 — SUMÁRIOS
+   ============================================================ */
+PAGES.sumarios = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <span>Sumários e Planos de Aula</span>
+      <button class="btn primary" onclick="novoSumario()">+ Novo Sumário</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data</th><th>Turma</th><th>Disciplina</th><th>Conteúdo</th></tr></thead>
+        <tbody>
+          ${DB.sumarios.map(s => `<tr><td>${s.data}</td><td>${s.turma}</td><td>${s.disciplina}</td><td>${s.conteudo}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+window.novoSumario = () => {
+  openModal('Novo Sumário', `
+    <div class="form-grid">
+      <label>Turma<input id="sm-turma" value="10ª A"></label>
+      <label>Disciplina<input id="sm-disc" value="Matemática"></label>
+      <label style="grid-column:1/-1">Conteúdo<textarea id="sm-cont" rows="3"></textarea></label>
+    </div>
+    <div style="margin-top:16px;text-align:right">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="guardarSumario()">Guardar</button>
+    </div>
+  `);
+};
+window.guardarSumario = () => {
+  DB.sumarios.unshift({
+    id: DB.sumarios.length + 1,
+    turma: $('#sm-turma').value, disciplina: $('#sm-disc').value,
+    data: new Date().toISOString().slice(0,10),
+    conteudo: $('#sm-cont').value
+  });
+  closeModal(); toast('Sumário registado', 'success'); PAGES.sumarios();
+};
+
+/* ============================================================
+   MÓDULO 12 — OCORRÊNCIAS
+   ============================================================ */
+PAGES.ocorrencias = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <span>Ocorrências Disciplinares</span>
+      <button class="btn primary" onclick="toast('Formulário de ocorrência')">+ Nova Ocorrência</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data</th><th>Aluno</th><th>Tipo</th><th>Descrição</th></tr></thead>
+        <tbody>
+          ${DB.ocorrencias.map(o => {
+            const a = alunoById(o.alunoId);
+            return `<tr><td>${o.data}</td><td>${a?.nome}</td>
+              <td><span class="tag ${o.tipo==='Elogio'?'tag-success':o.tipo==='Advertência'?'tag-warning':'tag-danger'}">${o.tipo}</span></td>
+              <td>${o.descricao}</td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 13 — PROPINAS
+   ============================================================ */
+PAGES.propinas = () => {
+  const total = DB.propinas.reduce((s, p) => s + p.valor, 0);
+  const pago = DB.propinas.filter(p => p.estado === 'Pago').reduce((s, p) => s + p.valor, 0);
+  $('#content').innerHTML = `
+    <div class="grid grid-3">
+      ${kpi('Total Faturado (mês)', fmtKz(total), 'Todas as propinas', 'icon-blue', '💳', 'up')}
+      ${kpi('Arrecadado', fmtKz(pago), `${Math.round(pago/total*100)}% do total`, 'icon-green', '✅', 'up')}
+      ${kpi('Em Atraso', DB.propinas.filter(p => p.estado === 'Em Atraso').length, 'Propinas vencidas', 'icon-red', '⚠️', 'down')}
+    </div>
+    <div class="toolbar" style="margin-top:16px">
+      <span>Propinas de Fevereiro / 2026</span>
+      <div>
+        <button class="btn" onclick="toast('Geração massiva de propinas do ano lectivo (simulação)', 'success')">⚙ Gerar Propinas do Ano</button>
+        <button class="btn primary" onclick="registarPagamento()">💵 Registar Pagamento</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Aluno</th><th>Mês</th><th>Valor</th><th>Data Pagamento</th><th>Método</th><th>Estado</th></tr></thead>
+        <tbody>
+          ${DB.propinas.map(p => {
+            const a = alunoById(p.alunoId);
+            return `<tr>
+              <td>${p.id}</td><td>${a?.nome}</td><td>${p.mes}</td>
+              <td>${fmtKz(p.valor)}</td><td>${p.dataPagamento || '—'}</td><td>${p.metodo || '—'}</td>
+              <td><span class="tag ${p.estado==='Pago'?'tag-success':p.estado==='Em Atraso'?'tag-danger':'tag-warning'}">${p.estado}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+window.registarPagamento = () => {
+  const pend = DB.propinas.find(p => p.estado !== 'Pago');
+  if (!pend) return toast('Todas as propinas estão pagas', 'success');
+  const a = alunoById(pend.alunoId);
+  openModal('Registar Pagamento', `
+    <div class="stat-row"><span>Aluno</span><strong>${a.nome}</strong></div>
+    <div class="stat-row"><span>Mês</span><strong>${pend.mes}</strong></div>
+    <div class="stat-row"><span>Valor</span><strong>${fmtKz(pend.valor)}</strong></div>
+    <div class="form-grid" style="margin-top:14px">
+      <label>Método de pagamento
+        <select id="pg-metodo">
+          <option>Numerário</option><option>Multicaxa</option><option>TPA</option><option>Transferência</option>
+        </select>
+      </label>
+      <label>NIF do Encarregado<input id="pg-nif" value="${a.nif}"></label>
+    </div>
+    <div style="margin-top:16px;text-align:right">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="confirmarPagamento(${pend.id})">Confirmar</button>
+    </div>
+  `);
+};
+window.confirmarPagamento = (id) => {
+  const p = DB.propinas.find(x => x.id === id);
+  p.estado = 'Pago'; p.dataPagamento = new Date().toISOString().slice(0,10); p.metodo = $('#pg-metodo').value;
+  const a = alunoById(p.alunoId);
+  if (a.propinasEmAtraso > 0) a.propinasEmAtraso--;
+  DB.facturas.push({ id: `FT 2026/${String(DB.facturas.length + 1).padStart(3,'0')}`, alunoId: p.alunoId, valor: p.valor, data: p.dataPagamento, estado: 'Emitida', nif: $('#pg-nif').value });
+  closeModal(); toast('Pagamento registado e factura emitida', 'success'); PAGES.propinas();
+};
+
+/* ============================================================
+   MÓDULO 14 — TESOURARIA
+   ============================================================ */
+PAGES.tesouraria = () => {
+  const totalPago = DB.propinas.filter(p => p.estado === 'Pago').reduce((s, p) => s + p.valor, 0);
+  $('#content').innerHTML = `
+    <div class="grid grid-3">
+      ${kpi('Caixa (abertura)', fmtKz(50000), '08:00', 'icon-blue', '🏦', 'up')}
+      ${kpi('Entradas hoje', fmtKz(totalPago), 'Propinas + taxas', 'icon-green', '⬆️', 'up')}
+      ${kpi('Saídas / Despesas', fmtKz(18500), 'Combustível + material', 'icon-orange', '⬇️', 'down')}
+    </div>
+    <div class="grid grid-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title">Métodos de pagamento (mês)</div>
+        ${['Numerário','Multicaxa','TPA','Transferência'].map(m => {
+          const tot = DB.propinas.filter(p => p.metodo === m && p.estado === 'Pago').reduce((s, p) => s + p.valor, 0);
+          return `<div class="stat-row"><span>${m}</span><strong>${fmtKz(tot)}</strong></div>`;
+        }).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title">Operações</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn success" onclick="toast('Caixa aberto com sucesso', 'success')">✔ Abrir Caixa</button>
+          <button class="btn danger" onclick="toast('Caixa encerrado. Mapa gerado.', 'success')">✕ Fechar Caixa</button>
+          <button class="btn" onclick="toast('Registo de despesa (simulação)')">+ Registar Despesa</button>
+          <button class="btn" onclick="toast('Mapa de caixa exportado em PDF')">📄 Exportar Mapa</button>
+        </div>
+      </div>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 15 — FACTURAÇÃO AGT
+   ============================================================ */
+PAGES.facturacao = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar">
+      <span>Documentos Fiscais Certificados — AGT</span>
+      <div>
+        <button class="btn" onclick="toast('Ficheiro SAF-T AO exportado', 'success')">📤 Exportar SAF-T AO</button>
+        <button class="btn primary" onclick="toast('Nova factura emitida', 'success')">+ Emitir Factura</button>
+      </div>
+    </div>
+    <div class="grid grid-3" style="margin-bottom:16px">
+      ${kpi('Facturas emitidas', DB.facturas.length, 'Mês corrente', 'icon-blue', '🧾', 'up')}
+      ${kpi('Valor total', fmtKz(DB.facturas.reduce((s,f)=>s+f.valor,0)), 'IVA incluído', 'icon-green', '💵', 'up')}
+      ${kpi('Notas de crédito', 0, 'Sem emissões', 'icon-orange', '↩️', 'up')}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nº Documento</th><th>Aluno</th><th>NIF</th><th>Valor</th><th>Data</th><th>Estado</th><th>Acções</th></tr></thead>
+        <tbody>
+          ${DB.facturas.map(f => {
+            const a = alunoById(f.alunoId);
+            return `<tr>
+              <td><strong>${f.id}</strong></td><td>${a?.nome}</td><td>${f.nif}</td>
+              <td>${fmtKz(f.valor)}</td><td>${f.data}</td>
+              <td><span class="tag tag-success">${f.estado}</span></td>
+              <td><button class="btn sm" onclick="toast('PDF da factura gerado')">📄 PDF</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">Assinatura Digital & QR Code</div>
+      <div class="hint">Todos os documentos são assinados digitalmente com chave privada e incluem QR Code de validação AGT.</div>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 16 — BOLSAS & DESCONTOS
+   ============================================================ */
+PAGES.bolsas = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>Regras de Bolsas e Descontos</span>
+      <button class="btn primary" onclick="toast('Nova regra criada')">+ Nova Regra</button></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">Regra activa</div>
+        <div class="stat-row"><span>2º irmão matriculado</span><strong>10% desconto</strong></div>
+        <div class="stat-row"><span>Filhos de funcionários</span><strong>15% desconto</strong></div>
+        <div class="stat-row"><span>Bolsa de mérito (média ≥ 17)</span><strong>30% desconto</strong></div>
+        <div class="stat-row"><span>Pagamento até dia 5</span><strong>5% desconto</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Beneficiários activos</div>
+        <div class="stat-row"><span>Ana Manuel Domingos</span><strong>Bolsa mérito</strong></div>
+        <div class="stat-row"><span>Carla José Kiala</span><strong>2º irmão</strong></div>
+      </div>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 17 — PORTAL ENCARREGADO
+   ============================================================ */
+PAGES.portal = () => {
+  $('#content').innerHTML = `
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">Situação do educando</div>
+        <div class="stat-row"><span>Aluno</span><strong>Ana Manuel Domingos</strong></div>
+        <div class="stat-row"><span>Classe/Turma</span><strong>10ª A · Manhã</strong></div>
+        <div class="stat-row"><span>Média actual</span><strong>15.4</strong></div>
+        <div class="stat-row"><span>Faltas não justificadas</span><strong>0</strong></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Extracto Financeiro</div>
+        ${DB.propinas.filter(p=>p.alunoId===1).map(p=>`
+          <div class="stat-row"><span>${p.mes}</span><strong>${fmtKz(p.valor)} · ${p.estado}</strong></div>
+        `).join('')}
+        <button class="btn primary" style="margin-top:12px;width:100%" onclick="toast('Referência bancária gerada para pagamento', 'success')">Pagar Propina Online</button>
+      </div>
+    </div>
+    <div class="section-title">Pedidos de Documentos <div class="line"></div></div>
+    <div class="grid grid-3">
+      ${['Declaração de Matrícula','Declaração com Notas','Certificado de Habilitações'].map(d => `
+        <div class="card">
+          <div class="card-value sm" style="font-size:15px">${d}</div>
+          <button class="btn primary" style="margin-top:10px;width:100%" onclick="toast('Pedido submetido à secretaria','success')">Solicitar</button>
+        </div>
+      `).join('')}
+    </div>
+    <div class="section-title">Mural de Circulares <div class="line"></div></div>
+    <div class="card">
+      <div class="stat-row"><span>Reunião de pais — 18 Fev</span><strong>📌</strong></div>
+      <div class="stat-row"><span>Início do 2º Trimestre</span><strong>📌</strong></div>
+      <div class="stat-row"><span>Actualização do cartão de estudante</span><strong>📌</strong></div>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 18 — FUNCIONÁRIOS
+   ============================================================ */
+PAGES.funcionarios = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>${DB.funcionarios.length} funcionários</span>
+      <button class="btn primary" onclick="toast('Cadastro de funcionário')">+ Novo Funcionário</button></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Função</th><th>Salário Base</th><th>IRT</th><th>INSS (3%)</th></tr></thead>
+        <tbody>
+          ${DB.funcionarios.map(f => `
+            <tr><td>${f.nome}</td><td>${f.funcao}</td><td>${fmtKz(f.salario)}</td><td>${fmtKz(f.irt)}</td><td>${fmtKz(f.inss)}</td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 19 — SALÁRIOS
+   ============================================================ */
+PAGES.salarios = () => {
+  const totalLiq = DB.funcionarios.reduce((s, f) => s + (f.salario - f.irt - f.inss), 0);
+  $('#content').innerHTML = `
+    <div class="grid grid-3">
+      ${kpi('Massa Salarial Bruta', fmtKz(DB.funcionarios.reduce((s,f)=>s+f.salario,0)), 'Mês corrente', 'icon-blue', '💰', 'up')}
+      ${kpi('Total IRT', fmtKz(DB.funcionarios.reduce((s,f)=>s+f.irt,0)), 'Retenção', 'icon-orange', '📊', 'up')}
+      ${kpi('Líquido a Pagar', fmtKz(totalLiq), 'Após descontos', 'icon-green', '✅', 'up')}
+    </div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Funcionário</th><th>Bruto</th><th>IRT</th><th>INSS</th><th>Líquido</th><th>Acção</th></tr></thead>
+        <tbody>
+          ${DB.funcionarios.map(f => `
+            <tr><td>${f.nome}</td><td>${fmtKz(f.salario)}</td><td>${fmtKz(f.irt)}</td><td>${fmtKz(f.inss)}</td>
+              <td><strong>${fmtKz(f.salario - f.irt - f.inss)}</strong></td>
+              <td><button class="btn sm" onclick="toast('Recibo de salário gerado')">Recibo</button></td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 20 — LOJA
+   ============================================================ */
+PAGES.loja = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>Loja & Stock</span>
+      <button class="btn primary" onclick="toast('Nova venda iniciada')">+ Nova Venda</button></div>
+    <div class="grid grid-4">
+      ${DB.materiais.map(m => `
+        <div class="card">
+          <div class="card-title">${m.nome}</div>
+          <div class="card-value sm">${fmtKz(m.preco)}</div>
+          <div class="hint">Stock: ${m.stock} unidades</div>
+          <div class="progress ${m.stock > 30 ? 'green' : 'red'}" style="margin-top:10px"><div style="width:${Math.min(100, m.stock)}%"></div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 21 — BIBLIOTECA
+   ============================================================ */
+PAGES.biblioteca = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>Acervo Bibliográfico</span>
+      <button class="btn primary" onclick="toast('Novo empréstimo registado')">+ Novo Empréstimo</button></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Título</th><th>Autor</th><th>Disponíveis</th><th>Total</th><th>Acção</th></tr></thead>
+        <tbody>
+          ${DB.livros.map(l => `
+            <tr><td>${l.titulo}</td><td>${l.autor}</td>
+              <td><strong>${l.disponiveis}</strong></td><td>${l.total}</td>
+              <td><button class="btn sm" onclick="toast('Empréstimo registado para aluno')">Emprestar</button></td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 22 — TRANSPORTE
+   ============================================================ */
+PAGES.transporte = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>Transporte Escolar</span>
+      <button class="btn primary" onclick="toast('Nova rota criada')">+ Nova Rota</button></div>
+    <div class="grid grid-2">
+      ${DB.rotas.map(r => `
+        <div class="card">
+          <div class="card-value sm">${r.nome}</div>
+          <div class="stat-row"><span>Motorista</span><strong>${r.motorista}</strong></div>
+          <div class="stat-row"><span>Autocarro</span><strong>${r.autocarro}</strong></div>
+          <div class="stat-row"><span>Alunos</span><strong>${r.alunos}</strong></div>
+          <div class="progress green" style="margin-top:10px"><div style="width:${r.alunos/25*100}%"></div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 23 — CONFIGURAÇÕES
+   ============================================================ */
+PAGES.config = () => {
+  $('#content').innerHTML = `
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">Dados da Instituição</div>
+        <div class="form-grid" style="margin-top:10px">
+          <label>Nome<input value="${DB.escola.nome}"></label>
+          <label>NIF<input value="${DB.escola.nif}"></label>
+          <label style="grid-column:1/-1">Endereço<input value="${DB.escola.endereco}"></label>
+          <label>Ano Lectivo<input value="${DB.anoLectivo}"></label>
+          <label>Regime
+            <select><option>Trimestral</option><option>Semestral</option></select>
+          </label>
+        </div>
+        <button class="btn primary" style="margin-top:12px" onclick="toast('Configurações guardadas', 'success')">Guardar</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Fórmulas de Avaliação (MED)</div>
+        <div class="stat-row"><span>MAC</span><strong>Avaliação Contínua</strong></div>
+        <div class="stat-row"><span>NPP</span><strong>Prova do Professor</strong></div>
+        <div class="stat-row"><span>NPT</span><strong>Prova Trimestral</strong></div>
+        <div class="stat-row"><span>Média</span><strong>(MAC + NPP + NPT) / 3</strong></div>
+      </div>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 24 — LOGS
+   ============================================================ */
+PAGES.logs = () => {
+  $('#content').innerHTML = `
+    <div class="toolbar"><span>Registo de Auditoria</span>
+      <button class="btn" onclick="toast('Log exportado em CSV')">📤 Exportar CSV</button></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data/Hora</th><th>Utilizador</th><th>Acção</th></tr></thead>
+        <tbody>
+          ${DB.logs.map(l => `<tr><td>${l.data}</td><td><span class="tag tag-info">${l.user}</span></td><td>${l.acao}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   MÓDULO 25 — SAAS
+   ============================================================ */
+PAGES.saas = () => {
+  $('#content').innerHTML = `
+    <div class="grid grid-4">
+      ${kpi('Escolas Clientes', 12, '+3 este mês', 'icon-blue', '🏫', 'up')}
+      ${kpi('Alunos Totais', 4521, 'Todas instituições', 'icon-purple', '👨‍🎓', 'up')}
+      ${kpi('MRR', fmtKz(4850000), 'Receita recorrente', 'icon-green', '💵', 'up')}
+      ${kpi('Em Teste', 3, 'Fim em 15 dias', 'icon-orange', '⏳', 'down')}
+    </div>
+    <div class="section-title">Instituições subscritas <div class="line"></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Instituição</th><th>Plano</th><th>Alunos</th><th>Estado</th><th>Renovação</th><th>Acções</th></tr></thead>
+        <tbody>
+          ${[
+            ['Complexo Kanawasoft', 'Premium', 820, 'Activo', '2026-12-31'],
+            ['Colégio Esperança', 'Standard', 450, 'Activo', '2026-08-15'],
+            ['Instituto Novo Saber', 'Basic', 210, 'Activo', '2026-06-30'],
+            ['Escola Pequeno Génio', 'Trial', 85, 'Em Teste', '2026-03-01'],
+            ['Colégio Horizonte', 'Premium', 1100, 'Activo', '2026-11-20'],
+          ].map(([n, p, a, s, r]) => `
+            <tr><td>${n}</td><td><span class="tag tag-info">${p}</span></td><td>${a}</td>
+              <td><span class="tag ${s === 'Activo' ? 'tag-success' : 'tag-warning'}">${s}</span></td>
+              <td>${r}</td>
+              <td><button class="btn sm" onclick="toast('Gerir instituição')">Gerir</button></td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+
+/* ============================================================
+   LOGIN / LOGOUT
+   ============================================================ */
+$('#login-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  DB.user = {
+    role: $('#login-role').value,
+    name: $('#login-user').value.split('@')[0] || 'Utilizador'
+  };
+  $('#login-screen').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#user-name').textContent = DB.user.name.charAt(0).toUpperCase() + DB.user.name.slice(1);
+  $('#user-role').textContent = $('#login-role').selectedOptions[0].textContent;
+  $('#user-avatar').textContent = DB.user.name.charAt(0).toUpperCase();
+  renderNav();
+  navigate('dashboard');
+});
+
+$('#btn-logout').addEventListener('click', () => {
+  DB.user = null;
+  $('#app').classList.add('hidden');
+  $('#login-screen').classList.remove('hidden');
+});
+
+$('#modal-close').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+$('#btn-notif').addEventListener('click', () => toast('🔔 3 alertas pendentes: 2 propinas em atraso, 1 pauta pendente'));
+
+/* Fechar modal com ESC */
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
